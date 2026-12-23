@@ -1,0 +1,75 @@
+# Architecture
+
+This is the intended design. Nothing below is built yet except the n8n container configuration.
+
+## Runtime flow
+
+```
+React frontend
+   │  HTTPS/JSON
+   ▼
+n8n webhook → validation → duplicate check → AI classification → scoring → HubSpot
+                                              (DeepSeek)         (rules)      │
+                                                                     ┌────────┴────────┐
+                                                                     ▼                 ▼
+                                                            Slack notification    Gmail draft
+```
+
+Locally, the browser and n8n communicate over plain HTTP on `localhost`.
+
+## Components
+
+| Component | Responsible for | Not responsible for |
+|---|---|---|
+| React frontend | Landing page, form, dashboard, early feedback on input | Trusted validation, secrets, business rules |
+| n8n webhook | The only entry point for submissions | Accepting unvalidated data |
+| Validation | Enforcing required fields, formats and lengths | Judging lead quality |
+| Duplicate check | Recognizing repeated submissions and known contacts | Merging unrelated CRM records |
+| AI classification (DeepSeek) | Turning free text into category, intent, summary, confidence and extracted details | Scoring, routing, writing to other systems |
+| Scoring | Calculating score and priority from documented rules | Interpreting free text |
+| HubSpot | System of record for contacts, companies and deals | Running the workflow |
+| Slack | Alerting the sales team | Storing lead history |
+| Gmail | Holding a draft for a person to review | Sending anything automatically |
+
+## Why it is shaped this way
+
+**n8n instead of a custom backend.** The work is mostly connecting services in order. n8n supplies webhooks, credential storage, retries and an execution history that would otherwise be written by hand. The cost is that logic lives in workflow JSON, which is harder to review and unit test than code.
+
+**The LLM classifies, and rules score.** Reading free text is what a language model is good at. A score needs to be repeatable and explainable: the same lead must always score the same, and a sales manager must be able to see why. Rules give both.
+
+**HubSpot as the system of record.** A separate database would hold a second copy of each lead and create a syncing problem. If deduplication needs a small store for submission keys, n8n's built-in Data Tables are the first option to evaluate.
+
+**CRM write before notifications.** If the workflow stops halfway, the lead is already safe, and a Slack message never links to a record that does not exist.
+
+**Validation in two places.** The form gives quick feedback. n8n enforces the rules, because anyone can call a webhook without using the form.
+
+## Development access and runtime access
+
+These are separate paths, and one working says nothing about the other.
+
+| | Development time | Runtime |
+|---|---|---|
+| Used by | Claude Code, while building | RevFlow, while processing leads |
+| Path to n8n | n8n-MCP | The webhook |
+| Path to HubSpot | HubSpot Remote MCP | n8n's HubSpot node, or HubSpot's REST API called from n8n |
+| Credentials | User-level Claude Code configuration | n8n credential store |
+| Needed to process a lead | No | Yes |
+
+RevFlow must work with Claude Code closed.
+
+## Open decisions
+
+| Decision | Decide in | Notes |
+|---|---|---|
+| How the dashboard gets its data | Phase 1 (contract, [done](FRONTEND_ARCHITECTURE.md)), Phase 4 (real data) | It cannot call HubSpot directly without exposing a key. A read-only n8n webhook is the likely option. |
+| How the dashboard is protected | Before it shows CRM data | "Internal" is not a control. Any webhook that returns leads needs authentication, and a secret in frontend code is not one. |
+| Where submission keys are stored | Phase 3 | Candidates: a HubSpot custom property, or an n8n Data Table |
+| Whether the form waits for the whole workflow | Phase 3 | Replying once the lead is validated keeps the form fast, but later failures then need another way to surface |
+| Which HubSpot objects are written | Phase 4 | Contact for certain; when a deal is created is a business rule |
+| Structure of the scoring step | Phase 6 | Built-in nodes or one Code node, whichever is easier to read and test |
+
+## Local infrastructure
+
+One n8n container, with SQLite (n8n's default) in the named volume `revflow_n8n_data`, bound to `127.0.0.1:5678`. SQLite suits a single local user; PostgreSQL would add a second service with no benefit here. n8n's optional AI assistant sandbox is left out because it runs a privileged container.
+
+External services cannot reach `localhost`, so workflows that need incoming calls from Slack or HubSpot would require a public URL. Nothing in v1 needs one.

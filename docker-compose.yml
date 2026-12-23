@@ -1,0 +1,35 @@
+# Local development only. Not a production configuration.
+# Setup, backup and recovery commands: see README.md
+name: revflow
+
+services:
+  n8n:
+    # Pinned to the 3.6 line because n8n-mcp 2.109.0 ships node definitions for n8n 3.6.
+    # Upgrade both together (docs/INTEGRATION_GUIDE.md, "Version pinning").
+    image: n8nio/n8n:3.6.8
+    container_name: revflow-n8n
+    # No automatic restart, so it never competes for port 5678 when Docker Desktop starts.
+    restart: "no"
+    ports:
+      # Bound to loopback so other devices on the network cannot reach the editor.
+      - "127.0.0.1:5678:5678"
+    environment:
+      # Compose refuses to start if this is missing or empty.
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY in .env (see README.md)}
+      N8N_WEBHOOK_URL: http://localhost:5678/
+      N8N_EDITOR_BASE_URL: http://localhost:5678/
+      GENERIC_TIMEZONE: Asia/Manila
+      TZ: Asia/Manila
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+    volumes:
+      - n8n_data:/home/node/.n8n
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:5678/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  n8n_data:
+    name: revflow_n8n_data

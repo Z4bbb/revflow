@@ -1,0 +1,42 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+
+# Local n8n data and backups (contain encrypted credentials and execution data)
+.n8n/
+n8n_data/
+backups/
+
+# Docker local overrides
+docker-compose.override.yml
+
+# Node and Vite
+node_modules/
+dist/
+dist-ssr/
+.vite/
+coverage/
+*.local
+*.tsbuildinfo
+npm-debug.log*
+
+# Claude Code personal files (shared config in .claude/ is committed)
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+# MCP servers for this project live at user scope, so no token can land here
+.mcp.json
+
+# Logs
+*.log
+
+# Editor and OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
