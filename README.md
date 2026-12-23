@@ -2,7 +2,7 @@
 
 AI-assisted lead management for **Northstar Office Supply**, a fictional office supply company. RevFlow is designed to take a website inquiry, classify it with AI, score it with fixed rules, record it in HubSpot, notify sales in Slack, and prepare a Gmail draft for a person to review.
 
-> **Status: Phase 1, website and dashboard planning.** This repository contains documentation and local setup only. The application, workflows and integrations are not built yet.
+> **Status: Phase 2, frontend with sample data.** The website and dashboard run on sample data. The workflows and integrations do not exist yet.
 
 ```
 Form → n8n webhook → validate → deduplicate → classify (AI) → score (rules) → HubSpot → Slack + Gmail draft
@@ -27,6 +27,10 @@ Form → n8n webhook → validate → deduplicate → classify (AI) → score (r
 | [Integration guide](docs/INTEGRATION_GUIDE.md) | MCP servers, APIs and credentials |
 | [Test plan](docs/TEST_PLAN.md) | The planned 30-lead evaluation |
 | [Workflows](workflows/README.md) | How n8n workflows are exported and reviewed |
+
+## Frontend
+
+The website and dashboard run on sample data and need only Node.js. Setup, commands and demo states: [frontend/README.md](frontend/README.md).
 
 ## Local n8n
 

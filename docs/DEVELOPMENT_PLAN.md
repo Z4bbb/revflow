@@ -5,8 +5,8 @@ Foundation is Phase 0. Phase 1 plans the website and dashboard. The eight phases
 | Phase | Name | Status |
 |---|---|---|
 | 0 | Foundation | Prepared; owner setup steps pending |
-| 1 | Website and dashboard planning | Documents written; awaiting owner approval |
-| 2 | Frontend application | Not started |
+| 1 | Website and dashboard planning | Approved |
+| 2 | Frontend application | In progress |
 | 3 | Local n8n setup and webhook | Not started |
 | 4 | HubSpot integration | Not started |
 | 5 | AI classification | Not started |
@@ -32,6 +32,8 @@ Specify the public page, quote form, dashboard, visual identity and frontend str
 ## Phase 2: Frontend application
 
 Create the Vite project and build the public page, the quote form and the dashboard using sample data, in the order given in [FRONTEND_IMPLEMENTATION_PLAN.md](FRONTEND_IMPLEMENTATION_PLAN.md).
+
+**Status:** built and reviewed on 2026-12-23, waiting for the owner's acceptance. Open checks: a screen reader, and a keyboard pass by hand. See the [results](FRONTEND_IMPLEMENTATION_PLAN.md#results-2026-12-23).
 
 **Done when:** the form accepts valid input, explains invalid input, works by keyboard and on mobile, and builds without errors. The dashboard is clearly labeled as sample data.
 

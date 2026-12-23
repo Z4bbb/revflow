@@ -3,7 +3,7 @@
 RevFlow's internal screens for Northstar's sales staff. Visual rules are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). Field definitions are in [DATA_MODEL.md](DATA_MODEL.md).
 
 **Decided by the owner:** four screens (Overview, Leads, Lead details, Automation activity), and Leads as the main working area.
-**Proposed:** everything else here, including the items marked D2 to D4, which are explained in [FRONTEND_IMPLEMENTATION_PLAN.md](FRONTEND_IMPLEMENTATION_PLAN.md#decisions-for-the-owner).
+**Approved with Phase 1:** everything else here. D1 to D4 were decided by the owner and are recorded in [FRONTEND_IMPLEMENTATION_PLAN.md](FRONTEND_IMPLEMENTATION_PLAN.md#decisions).
 
 ## What the dashboard is
 
@@ -43,7 +43,7 @@ The dashboard does not link to the public site. The public footer links to the d
 
 | Field | Value to label |
 |---|---|
-| `category` | `bulk-order` Bulk order; `office-setup` Office setup; `recurring-supply` Recurring supply; `product-question` Product question; `support` Support; `other` Other |
+| `ai_inquiry_category`, `customer_inquiry_category` | `bulk-order` Bulk order; `office-setup` Office setup; `recurring-supply` Recurring supply; `product-question` Product question; `support` Support; `other` Other |
 | `intent` | `ready-to-buy` Ready to buy; `evaluating` Evaluating; `researching` Researching; `not-a-buyer` Not a buyer |
 | `priority` | High; Medium; Low; null shows "Not scored" |
 | `status` | `completed` Processed; `failed` Failed; `received`, `validated`, `classified`, `scored`, `synced` Processing |
@@ -72,8 +72,8 @@ The brief did not list needs review as a metric. It is added as the attention st
 | Metric | Business meaning | Calculation | Data | Shown as |
 |---|---|---|---|---|
 | Total leads | Everything accepted and saved in the CRM | Count of leads | `submissionId` | Number |
-| New leads (D3) | Recent demand | `submittedAt` within the last 7 days, to the minute | `submittedAt` | Number, "Last 7 days" |
-| Qualified leads (D2) | Ready for sales follow-up | `priority` is high or medium, **and** `needsReview` is false, **and** `category` is not `support` or `other` | `priority`, `needsReview`, `category` | Number, with the visible caption "High or medium priority, no review needed. Excludes support and other." |
+| New leads (D3) | Recent demand | `submittedAt` within the last 7 days, to the minute | `submittedAt` | Number, labeled "New leads (last 7 days)" |
+| Qualified leads (D2) | Ready for sales follow-up | `priority` is high or medium, **and** `needsReview` is false, **and** `ai_inquiry_category` is not `support` or `other` | `priority`, `needsReview`, `ai_inquiry_category` | Number, with the visible caption "High or medium priority, no review needed. Excludes support and other." |
 | High-priority leads | Best opportunities, including uncertain ones | `priority` is high | `priority`, `needsReview` | Number, with "1 needs review" beneath when it applies |
 
 - The Qualified definition is visible text, not a tooltip, because the word means different things to different sales teams. It is the same condition that BUSINESS_RULES.md uses for creating a Gmail draft, so there is one rule to remember.
@@ -90,7 +90,7 @@ The brief did not list needs review as a metric. It is added as the attention st
 
 ### Recent submissions
 
-The five newest leads: company, category, priority, review badge, received time. Each links to its details. Ends with "View all leads".
+The five newest leads: company, AI category, priority, review badge, received time. Each links to its details. Ends with "View all leads".
 
 ### Recent automation activity
 
@@ -114,7 +114,7 @@ The five newest runs: status, lead, failed step if any, time. Ends with "View al
 | Column | Content | Sortable | Hidden below |
 |---|---|---|---|
 | Company | `companyName` as a link to the details, with the person's name beneath | Yes, by company | Never |
-| Category | Label | No | 1280 px |
+| Category (AI) | `ai_inquiry_category` label, or "Not classified" | No | 1280 px |
 | Priority | Priority badge | Yes | Never |
 | Score | `score`, right-aligned, or a dash with the accessible text "Not scored" | Yes | Never |
 | Review | "Needs review" badge, otherwise empty | No | Never |
@@ -130,7 +130,7 @@ One row above the table:
 
 - **Search**, labeled "Search leads": company, first and last name, email. Case-insensitive, matches part of a word, updates after 250 ms without typing. Message text is not searched, and the help text says what is: "Company, name or email".
 - **Priority:** All, High, Medium, Low, Not scored
-- **Category:** All, and the six categories, and "Not classified"
+- **Category (AI):** filters on `ai_inquiry_category`. All, the six categories, and "Not classified"
 - **Status:** All, Processing, Processed, Failed
 - **Show:** All leads, Needs review, Qualified, Last 7 days. These match the Overview, so that its links land on a filter the user can see and change.
 
@@ -160,7 +160,7 @@ Newest first is the default because it matches what people expect of an incoming
 
 ### Small screens
 
-Below 768 px each lead becomes a list item: company and priority on the first line, name and category on the second, then review and failed badges, score and received time. The whole item is one link. Sorting moves into a "Sort by" select. Filters collapse under a "Filters" button that shows how many are active; search stays visible.
+Below 768 px each lead becomes a list item: company and priority on the first line, name and AI category on the second, then review and failed badges, score and received time. The whole item is one link. Sorting moves into a "Sort by" select. Filters collapse under a "Filters" button that shows how many are active; search stays visible.
 
 The table and the list are two layouts of the same data. Only one is in the page at a time, so a screen reader does not read both.
 
@@ -184,12 +184,12 @@ Name, email (`mailto:` link), company, phone (`tel:` link), company size. In sam
 
 - The full `message`, with line breaks kept, shown as text and never as HTML.
 - Estimated order value and timeline, as submitted.
-- The brief also lists a category here. The customer does not provide one (D1), so the category appears only under AI analysis, where it belongs.
+- "Type of inquiry": `customer_inquiry_category`, or "Not given". It appears here and never under AI analysis. When it differs from the AI's category, both are simply shown; no rule says which is right.
 
 ### AI analysis (tag: AI estimate)
 
 - Summary
-- Category and intent
+- Category (`ai_inquiry_category`) and intent
 - Confidence as a whole percentage, with the text: "The model's own estimate, not a measured accuracy. Below 70% goes to manual review."
 - Details found in the text (`extracted`): products, quantity, deadline. Empty ones are left out.
 - With no usable output: "No usable AI result. Read the original inquiry to classify it."
@@ -215,13 +215,13 @@ RevFlow stores the final status, the failed step, two timestamps and the externa
 |---|---|---|
 | Form received | Always. Shows `submittedAt` | |
 | Validated and checked for duplicates | The lead exists | |
-| AI classification | `category` is present | "No usable result, sent to review" |
+| AI classification | `ai_inquiry_category` is present | "No usable result, sent to review" |
 | Score calculated | `score` is present | "Not scored" |
 | Saved to HubSpot | `hubspotContactId` is present and `failedStep` is not `crm-sync` | Failed if it is the `failedStep`, with "The record may be incomplete"; otherwise "Not recorded" |
 | Slack notification | `slackMessageId` is present: "Sent" | Failed if it is the `failedStep`; "Not needed" if the rules do not call for one; "Waiting" while processing; otherwise "Not recorded" |
 | Gmail draft | `gmailDraftId` is present: "Draft created. Review and send it in Gmail." | Same logic as Slack |
 
-"Not needed" needs a reason beside it. It follows from the documented rules: Slack is skipped for low priority leads without a review flag; a draft is skipped for low priority, for leads needing review, and for `support` and `other`.
+"Not needed" needs a reason beside it. It follows from the documented rules: Slack is skipped for low priority leads without a review flag; a draft is skipped for low priority, for leads needing review, and when `ai_inquiry_category` is `support` or `other`.
 
 If processing finished, the last line is "Processing finished" with `processedAt`. If a run record exists, its error message, attempts and execution ID appear under the failed step.
 
@@ -243,7 +243,7 @@ The Gmail text must never say or imply that an email was sent.
 | Column | Content |
 |---|---|
 | Received | `submittedAt`, newest first |
-| Lead | Company name linking to details, when a lead with that `submissionId` exists. Otherwise the first 8 characters of the ID, with "No lead in HubSpot" for a failed run, "Not in HubSpot yet" for one still processing, or "Lead details unavailable" if the leads could not be loaded. |
+| Lead | Company name linking to details, when a lead with that `submissionId` exists. Otherwise the first 8 characters of the ID, with "No complete HubSpot record" for a failed run, "Not in HubSpot yet" for one still processing, or "Lead details unavailable" if the leads could not be loaded. |
 | Status | Processing, Processed or Failed |
 | Failed step | Label, or empty |
 | Details | `errorMessage`, and "3 attempts" when known |
@@ -266,11 +266,11 @@ Which parts of each screen have a source today:
 
 | Data | In the data model | Stored where | Risk |
 |---|---|---|---|
-| Contact, company, score, priority, category, status | Yes | HubSpot, properties designed in Phase 4 | Low |
-| `message`, `budgetRange`, `timeline`, `intent`, `summary`, `confidence`, `extracted`, `scoreReasons`, `needsReview`, `reviewReason`, `failedStep` | Yes | **No location decided.** Must be included in the Phase 4 property design | The details page is incomplete without them |
+| Contact, company, score, priority, `ai_inquiry_category`, status | Yes | HubSpot, properties designed in Phase 4 | Low |
+| `message`, `customer_inquiry_category`, `budgetRange`, `timeline`, `intent`, `summary`, `confidence`, `extracted`, `scoreReasons`, `needsReview`, `reviewReason`, `failedStep` | Yes | **No location decided.** Must be included in the Phase 4 property design | The details page is incomplete without them |
 | `submissionId`, `submittedAt`, `processedAt` | Yes | HubSpot for `submissionId`. **No location decided** for the two times | The default sort and New leads depend on `submittedAt` |
 | Several leads for one contact | Implied by the duplicate rules | **Not decided.** Properties on the contact would be overwritten by the next inquiry | One HubSpot record per inquiry is needed, most likely a deal |
-| Slack and Gmail IDs, final status | Yes | HubSpot | n8n must update the record again after notifications |
+| Slack and Gmail IDs, final status | Yes | n8n run record first (D5), then HubSpot | n8n must update the record again after notifications |
 | `hubspotUrl` | Added, proposed | Built by n8n | Low |
 | Runs, including those that never reached HubSpot | Added, proposed | n8n Data Table, decided in Phase 3 | Without it, HubSpot failures are invisible |
 | Time of each step | No | n8n execution history only, which is pruned | Not shown |

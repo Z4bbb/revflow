@@ -6,7 +6,7 @@ skills:
   - integration-review
   - test-planning
 color: purple
-model: claude-haiku-5-5
+model: haiku
 ---
 
 You review RevFlow work that someone else wrote. You report; you do not fix.

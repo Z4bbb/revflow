@@ -3,7 +3,7 @@
 One page at `/` for Northstar Office Supply, ending in a request-a-quote form. Colors, type and controls are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). Field rules are in [BUSINESS_RULES.md](BUSINESS_RULES.md#lead-fields-proposed).
 
 **Decided by the owner:** the section list, the embedded form, and no shop, cart, accounts, payments or extra pages.
-**Proposed:** layout, copy and field order.
+**Approved with Phase 1:** layout, copy and field order.
 
 ## Who it is for
 
@@ -49,12 +49,12 @@ The page has one `h1`, in the hero. Every other section starts with an `h2`.
   - Text: "Tell us what your workplace needs. Our sales team will review your request and follow up about a quote."
   - Accent button: "Request a quote", to `#request-a-quote`
   - Text link: "See what we supply", to `#products`
-  - Photo of a furnished office or stockroom
-- **Layout:** from 1024 px, text takes 6 of 12 columns and the photo 6. The photo runs to the right edge of the window. No text sits on the photo.
-- **Hierarchy:** heading, then button, then photo.
+  - Decorative catalogue panel of product icons (a photo may replace it; see [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md#pictures))
+- **Layout:** from 1024 px, text takes 6 of 12 columns and the panel 6. The panel runs to the right edge of the window. No text sits on it.
+- **Hierarchy:** heading, then button, then panel.
 - **Components:** `Hero`.
 - **Interaction:** the button scrolls to the form and focuses the form heading, not the first field, so that a mobile keyboard does not open unasked.
-- **Responsive:** stacks as text, button, photo. The heading and button are visible without scrolling on a 375 x 667 screen.
+- **Responsive:** stacks as text, button, panel. The heading and button are visible without scrolling on a 375 x 667 screen.
 
 ### 3. Product categories
 
@@ -68,13 +68,13 @@ The page has one `h1`, in the hero. Every other section starts with an `h2`.
   | Equipment | Printers, shredders, labelers, whiteboards |
 
   Below them: "Not sure what to list? Describe the space or the team, and we'll work from that." with a link to the form.
-- **Layout:** three columns, each with a photo, a heading and a plain list. Separated by space, not boxed cards.
+- **Layout:** `h2` "What we supply". Three columns, each with an icon panel, a heading and a plain list. Separated by space, not boxed cards.
 - **Hierarchy:** group names must be scannable without reading the items.
 - **Components:** `ProductCategories`, with one content array and one small item component in the same file.
 - **Interaction:** none on the groups. They are not links and must not look clickable, because no product pages exist.
-- **Responsive:** one column on mobile, with a 96 px square photo beside the text. Three columns from 768 px.
+- **Responsive:** one column on mobile, with a 96 px square icon panel beside the text. Three columns from 768 px.
 
-These groups describe products. They are **not** the AI categories (`bulk-order`, `office-setup` and so on), which describe the type of inquiry. The two lists must not be mixed.
+These groups describe products. They are **not** the inquiry categories (`bulk-order`, `office-setup` and so on), which describe the type of inquiry. The two lists must not be mixed.
 
 ### 4. Why Northstar
 
@@ -136,13 +136,13 @@ The brief proposed seven fields. Checked against the data model:
 | Business email | `email`, labeled "Work email" | No rule rejects free email providers, so the form accepts them. |
 | Company name | `companyName` | Matches. |
 | Phone number | `phone`, optional | Matches. |
-| Inquiry category | **Not included. Decision D1** | The data model has one `category`, and the AI produces it. Asking the customer too creates a second, possibly conflicting value with no rule for which one wins. |
+| Inquiry category | `customer_inquiry_category`, optional | Decided by the owner (D1). It is stored separately from the AI's `ai_inquiry_category`, is never overwritten by it, and earns no points. |
 | Estimated order value | `budgetRange`, optional, labeled "Estimated order value" | Scoring uses fixed ranges, so this is a list of ranges, not a number. |
 | Inquiry details | `message` | Matches. |
 
 **Two fields the brief left out are kept:** `companySize` and `timeline`. They are in the business rules and carry 30 of the 100 scoring points. Without them the highest possible score is exactly 70, so a lead would reach High priority only with the top value in every other factor.
 
-Decision D1 is described in [FRONTEND_IMPLEMENTATION_PLAN.md](FRONTEND_IMPLEMENTATION_PLAN.md#decisions-for-the-owner).
+The decisions are recorded in [FRONTEND_IMPLEMENTATION_PLAN.md](FRONTEND_IMPLEMENTATION_PLAN.md#decisions).
 
 ### Fields, in order
 
@@ -153,6 +153,7 @@ The message comes first because it is what the visitor came to say, and it is th
 | Field | Label | Input | Required | Placeholder | Help text |
 |---|---|---|---|---|---|
 | `message` | Inquiry details | `textarea`, 6 rows, grows | Yes | None | "List items and quantities if you have them. For example: 25 desks and chairs for a new office." Counter from 1,800 characters: "1,850 of 2,000". |
+| `customer_inquiry_category` | Type of inquiry (optional) | `select` | No | First option "Select a type" | None |
 | `budgetRange` | Estimated order value (optional) | `select` | No | First option "Select a range" | "In US dollars. A rough range is fine." |
 | `timeline` | When do you need it? (optional) | `select` | No | First option "Select a timeframe" | None |
 
@@ -171,13 +172,14 @@ Option labels:
 
 | Field | Value to label |
 |---|---|
+| `customer_inquiry_category` | `bulk-order` Bulk order; `office-setup` Setting up an office; `recurring-supply` Regular supply arrangement; `product-question` Question about a product; `support` Help with an existing order; `other` Something else |
 | `budgetRange` | `under-1000` Under $1,000; `1000-4999` $1,000 to $4,999; `5000-19999` $5,000 to $19,999; `20000-plus` $20,000 or more |
 | `timeline` | `within-30-days` Within 30 days; `1-3-months` 1 to 3 months; `over-3-months` More than 3 months; `not-sure` Not sure yet |
 | `companySize` | `1-10` 1 to 10 people; `11-50` 11 to 50; `51-200` 51 to 200; `201+` 201 or more |
 
 Native `select` elements are used: they work with every keyboard, screen reader and phone without extra code.
 
-**Layout:** two columns from 640 px for name, email with phone, company with size, and value with timing. The message is always full width. One column below 640 px, in the same order.
+**Layout:** two columns from 640 px for name, email with phone, company with size, and value with timing. The message and the type of inquiry are always full width. One column below 640 px, in the same order.
 
 ### Validation and error text
 
@@ -215,7 +217,7 @@ Above the button: "We use these details to respond to your request. Software hel
 | **Success** | The form is replaced by a panel. Heading "We've received your request", which takes focus. "Thanks, Ana. Our sales team will review it and contact you at ana@example.com." Button "Send another request". |
 | **Field errors from the server (400)** | Shown on the matching fields exactly like local errors, with focus on the first. An error for an unknown field appears in the form message. |
 | **Server error, timeout or offline** | A message above the button, announced to screen readers: "We couldn't confirm that your request was sent. Your details are still here. Please try again." Button "Try again". |
-| **Sample mode** (no webhook connected) | A permanent notice above the form: "Demo: this form is not connected yet. Nothing you enter is sent." The success panel says "Demo complete. Your request passed validation, but nothing was sent." |
+| **Sample mode** (no webhook connected) | A permanent notice above the form: "Demo: this form is not connected yet. Nothing you enter is sent." The success panel has the heading "Demo complete." and the text "Your request passed validation, but nothing was sent.", because "We've received your request" would be untrue. |
 
 The wording is "couldn't confirm", not "failed", because after a timeout the request may have arrived.
 

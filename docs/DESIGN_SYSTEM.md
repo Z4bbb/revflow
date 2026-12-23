@@ -2,7 +2,7 @@
 
 Two identities on one foundation. **Northstar** is the public supplier brand. **RevFlow** is the internal tool. They share a body font, ink colors, spacing, form controls and focus style, so they feel related. They differ in heading font, accent color and density, so nobody mistakes one for the other.
 
-Everything here is **proposed** until Phase 1 is approved. After that, changes start in this file and then move to code. Light mode only: a dark mode doubles the contrast work and nobody has asked for one.
+Approved with Phase 1. Changes start in this file and then move to code. Light mode only: a dark mode doubles the contrast work and nobody has asked for one.
 
 ## Color
 
@@ -154,7 +154,7 @@ Small text tag that tells the reader who produced a value. It is central to RevF
 |---|---|---|
 | AI estimate | Category, intent, summary, confidence, extracted details | `slate` text, dashed `control` border |
 | Fixed rules | Score, priority, scoring factors, review flag | `slate` text, solid `control` border |
-| Customer wrote | The submitted form values | `slate` text, no border |
+| Customer wrote | The submitted form values, including the customer's own category | `slate` text, no border |
 
 Dashed means estimated, solid means calculated. No sparkles, robot icons or purple.
 
@@ -167,7 +167,9 @@ Lucide, 1.75 px stroke, 20 px (16 px inside badges). Use only where they speed u
 - **Northstar:** wordmark in Archivo 700, "Northstar" in navy with "Office Supply" smaller below it. The mark is a four-point compass star built from two flat triangles per point, in marigold on a navy square. One flat SVG, readable at 24 px, reversed on navy for the footer.
 - **RevFlow:** plain wordmark in Source Sans 3, 600 weight, `ink`, followed by "for Northstar" in `slate`. No symbol. It is an internal tool.
 
-## Photography
+## Pictures
+
+**As built:** no photos. The hero is a flat catalogue panel of six product icons on navy and marigold tiles, and each product group has one icon on navy. No suitable licensed photos could be sourced during Phase 2, and the panels look complete without them. The rules below apply if photos are added.
 
 Direction: real products and workplaces in daylight. Desks, chairs, shelving, stacked paper, a stockroom. Straight-on or three-quarter angles, with little or no styling.
 

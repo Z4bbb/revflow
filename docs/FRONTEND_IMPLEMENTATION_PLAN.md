@@ -1,23 +1,21 @@
 # Frontend implementation plan
 
-How to build Phase 2 from the specifications: [website](WEBSITE_UX_SPEC.md), [dashboard](DASHBOARD_UX_SPEC.md), [design system](DESIGN_SYSTEM.md) and [architecture](FRONTEND_ARCHITECTURE.md). **Nothing here is built yet.** Phase 2 starts only when the owner approves it.
+How to build Phase 2 from the specifications: [website](WEBSITE_UX_SPEC.md), [dashboard](DASHBOARD_UX_SPEC.md), [design system](DESIGN_SYSTEM.md) and [architecture](FRONTEND_ARCHITECTURE.md). The owner approved Phase 2 on 2026-12-23.
 
 ## Goal
 
 A visitor can read the Northstar page and complete the quote form. A sales representative can find, understand and prioritize sample leads in the dashboard. Everything runs without n8n, and is labeled as sample data.
 
-## Decisions for the owner
+## Decisions
 
-### Needed before Phase 2
+### Decided by the owner on 2026-12-23
 
-Each has a default. Approving Phase 2 without comment accepts the defaults.
-
-| ID | Question | Default | Why | If you choose otherwise |
-|---|---|---|---|---|
-| **D1** | Should the customer choose an inquiry category? | **No.** The AI's category is the only one. | The data model has one category, produced by AI. A second one could disagree with it, with no rule for which wins. Classifying free text is also the job the AI is there to do. | Add an optional source field `statedCategory`, shown under Original inquiry and used for nothing else. Affects the form, data model and HubSpot properties. |
-| **D2** | What is a "qualified" lead? | High or medium priority, no review needed, and not `support` or `other` | No document defines it. This is the existing rule for creating a Gmail draft, so it means "ready for follow-up". | One function and one caption change. |
-| **D3** | What is a "new" lead? | Submitted in the last 7 days | The data model has no sales stage such as "not yet contacted". | A stage-based meaning needs a new HubSpot property. |
-| **D4** | Can staff change leads in RevFlow? | **No.** Read-only. Review flags are cleared in HubSpot. | HubSpot is the source of truth. Editing here needs write endpoints, user accounts and conflict handling. | Larger scope, not recommended for v1. |
+| ID | Decision |
+|---|---|
+| **D1** | The form has an optional customer category, `customer_inquiry_category`, separate from the AI's `ai_inquiry_category`. The AI never overwrites it, and it earns no points. |
+| **D2** | A lead is qualified when priority is high or medium, it needs no review, and its AI category is not `support` or `other`. |
+| **D3** | New means submitted within the last 7 days. The label is "New leads (last 7 days)", and it does not imply a CRM sales stage. |
+| **D4** | The dashboard is read-only in v1. Editing records and making review decisions happen in HubSpot. |
 
 ### Needed later
 
@@ -48,10 +46,10 @@ Routine choices, listed so that they can be challenged:
 | Item | Status |
 |---|---|
 | Node.js | Installed (24.21.0), new enough for current Vite and React Router |
-| npm packages | Chosen, not installed. Listed in [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) |
-| TypeScript and linter compatibility | To check at setup. On 2026-12-23, `typescript-eslint` did not support TypeScript 7 |
-| Four licensed photos | Missing. The page is built to look complete without them |
-| Northstar logo SVG | To be drawn in step 2 |
+| npm packages | Installed. Listed in [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) |
+| TypeScript and linter compatibility | Settled: TypeScript 6.0 with Oxlint |
+| Four licensed photos | Deferred. Icon panels are used instead |
+| Northstar logo SVG | Drawn |
 | n8n, HubSpot and other accounts | Not needed in Phase 2 |
 
 ## Build order
@@ -60,7 +58,7 @@ Each step ends in something that can be checked, and each is a sensible commit f
 
 | Step | Work | Check |
 |---|---|---|
-| **0** | Owner approval. Update "Current phase", its list of forbidden work, and the phase numbers under "Structure" in CLAUDE.md, which still describe Phase 0. | CLAUDE.md permits Phase 2 |
+| **0** | Recheck the Phase 1 documents and update CLAUDE.md | CLAUDE.md permits Phase 2; no known documentation error is open |
 | **1** | Create the Vite project in `frontend/`. Strict TypeScript, Tailwind, lint, Vitest, routes with placeholder pages. | Type check, lint, test and build all pass; every route opens |
 | **2** | Design tokens, fonts, logo, the shared button, the form feature's field and the dashboard's badges | These parts match the design system in all states |
 | **3** | Lead form schema and its tests | Every limit in BUSINESS_RULES.md is tested on both sides |
@@ -69,8 +67,8 @@ Each step ends in something that can be checked, and each is a sensible commit f
 | **6** | Lead and run schemas, sample data, and pure functions with tests: metrics, filters, sorting, labels, history steps, formatting | Tests pass; all sample data parses; every score matches its reasons |
 | **7** | Dashboard frame and data loading, with loading and error states | One source failing leaves the other working |
 | **8** | Leads list: table, search, filters, sorting, paging, small-screen list | Dashboard criteria D-1 to D-7 |
-| **9** | Lead details | D-8 to D-11 |
-| **10** | Automation activity, then Overview | D-12 to D-15 |
+| **9** | Lead details | D-8 to D-11 and D-16 |
+| **10** | Automation activity, then Overview | D-12 to D-15 and D-17 |
 | **11** | Accessibility and responsive pass, photos, `frontend/README.md` | Shared criteria A1 to A10, and W7 again with photos in place |
 | **12** | Independent review by `qa-reviewer`, then fixes | No open Critical or High finding |
 
@@ -106,7 +104,7 @@ If time runs short, cut in this order: photos, column sorting by company, the se
 | F8 | After a server error and an edit, the retry sends a different `submissionId` |
 | F9 | A simulated 400 puts the server's message on the matching field |
 | F10 | "Send another request" gives an empty form with a new `submissionId` |
-| F11 | Blank optional fields are sent as `null` |
+| F11 | Blank optional fields are sent as `null`, and a chosen type of inquiry is sent as `customer_inquiry_category` |
 | F12 | In sample mode, the notice and success panel both say that nothing was sent |
 
 ### Dashboard
@@ -128,6 +126,8 @@ If time runs short, cut in this order: photos, column sorting by company, the se
 | D-13 | Each Overview number equals the row count of the list it links to |
 | D-14 | If leads fail to load, activity still appears, and the reverse; no failed load is shown as zero |
 | D-15 | No text says or implies that an email was sent |
+| D-16 | A lead whose customer category differs from the AI's shows each under its own source, unchanged |
+| D-17 | No dashboard screen has a control that edits a lead |
 
 ### Both
 
@@ -158,6 +158,23 @@ A10 is a minimum. Automated checks find only some problems, which is why A4 and 
 There is no duplicate test against a real workflow in Phase 2, because no workflow exists. F6 to F8 cover the browser's part. The real duplicate case belongs to Phase 3.
 
 Record what was run and what was not. Do not mark a manual check as passed unless someone did it.
+
+### Results, 2026-12-23
+
+Type check, lint, 111 unit tests and the production build pass. The criteria were checked with temporary scripts driving Chrome on Windows. The scripts are not part of the project, because end-to-end tests are out of scope.
+
+| Criteria | Result |
+|---|---|
+| F1 to F12 | Passed. F6, F8 and F11 were checked with intercepted requests, not a real n8n |
+| W1 to W7 | Passed. W7 holds because the page loads no image files |
+| D-1 to D-17 | Passed |
+| A1 to A3 | Passed at 320, 360, 390, 768, 1024, 1280 and 1440 px, in desktop Chrome only |
+| A4 | Passed by script: Tab order, visible focus, the whole form, sorting and opening a lead. **Nobody has gone through it by hand yet** |
+| A5, A7, A9 | Passed. Also checked with the browser font size doubled |
+| A6, A10 | axe found no problem on any page at 390, 768 and 1440 px. It measures text contrast only; the 3:1 ratio for controls and graphics was not measured on the built pages |
+| A8 | **Not tested.** Live regions and focus are in place, but nobody has listened with Narrator or NVDA |
+
+Not tested: Firefox, Safari, a physical phone, or any real service.
 
 ## Risks
 

@@ -1,8 +1,8 @@
 # Frontend architecture
 
-How the RevFlow frontend is structured, where its data comes from and what it expects from n8n. Nothing here is built.
+How the RevFlow frontend is structured, where its data comes from and what it expects from n8n. Built in Phase 2. The folder list below shows the main files; small helpers beside them are not all listed.
 
-**Decided** means the owner or an existing document has settled it. **Proposed** covers everything else until Phase 1 is approved. Webhook contracts stay proposed until Phase 3 (intake) and Phase 4 (dashboard) confirm them.
+Approved with Phase 1. **Decided** marks what the owner or an existing document settled; **Proposed** marks approved defaults that can still change with a reason. Webhook contracts stay proposed until Phase 3 (intake) and Phase 4 (dashboard) confirm them.
 
 Other documents own the rest:
 
@@ -43,7 +43,7 @@ One app, not two (a public site and a dashboard), because they share types, styl
 - An error boundary around the lazy route offers a reload if the chunk fails to load.
 - Declarative mode does no focus or scroll handling. The dashboard layout moves focus to the heading and scrolls to the top when the **path** changes, not when only the search parameters change, so that typing in search keeps focus.
 - Document titles use React 19's built-in `<title>` element, so no head library is needed.
-- Check the v8 package's import paths when installing.
+- In v8 everything used here is imported from `react-router`.
 
 Alternative: react-router's data or framework mode. Loaders would add a second way of fetching for two requests, and nothing needs server rendering.
 
@@ -55,11 +55,11 @@ Alternative: react-router's data or framework mode. Loaders would add a second w
 frontend/
   index.html                   Document shell and metadata
   vite.config.ts               Plugins, tests, optional dev proxy
-  eslint.config.js             Lint rules (or the template's linter config)
+  .oxlintrc.json               Lint rules, including accessibility
   tsconfig*.json               Strict TypeScript
   package.json
   .env.example                 The two VITE_ variables, empty
-  README.md                    Run instructions, mock triggers, photo licenses
+  README.md                    Run instructions, mock triggers, image notes
   public/
     favicon.svg                Star mark
   src/
@@ -81,11 +81,14 @@ frontend/
     mocks/
       leads.ts                 Sample leads
       runs.ts                  Sample runs
-      mock-transport.ts        Simulated n8n responses
+      intake.ts                Simulated intake webhook
+      dashboard.ts             Simulated leads and runs responses
+      delay.ts                 A wait that can be aborted
     lib/
       labels.ts                Display labels for enum values
     components/
-      button.tsx               Button variants
+      button.tsx               Button
+      button-styles.ts         Button looks, also used by links
     features/
       landing/
         landing-page.tsx       Section order; embeds the form
@@ -141,9 +144,10 @@ export const leadSchema = z.object({
   message: z.string(),
   budgetRange: budgetRangeSchema.nullable(),
   timeline: timelineSchema.nullable(),
+  customer_inquiry_category: inquiryCategorySchema.nullable(),   // chosen by the customer
 
   // Nullable because the AI output can be unusable.
-  category: categorySchema.nullable(),
+  ai_inquiry_category: inquiryCategorySchema.nullable(),
   intent: intentSchema.nullable(),
   summary: z.string().nullable(),
   confidence: z.number().min(0).max(1).nullable(),
@@ -209,10 +213,11 @@ type LeadIntakePayload = {
   companySize: CompanySize | null;
   budgetRange: BudgetRange | null;
   timeline: Timeline | null;
+  customer_inquiry_category: InquiryCategory | null;
 };
 ```
 
-Blank optional values are sent as `null`. Limits follow BUSINESS_RULES.md. The form does not lowercase the email; n8n derives `emailNormalized`. There is no customer-chosen category, because the AI classifies (pending owner decision D1).
+Blank optional values are sent as `null`. Limits follow BUSINESS_RULES.md. The form does not lowercase the email; n8n derives `emailNormalized`. The payload carries only the customer's category. The AI's category is added later by n8n, in its own field.
 
 ## Webhook contracts
 
@@ -261,7 +266,7 @@ The new ID does not guarantee the edit survives: the [duplicate rules](BUSINESS_
 **Decided:** the switch is per capability, because the form connects in Phase 3 and the dashboard in Phase 4. An unset variable means mock data with a visible label.
 
 - `api/config.ts` is the only reader of `import.meta.env`. Vite fixes the values at build time, so a change needs a restart or rebuild.
-- The mock transport returns a status and body, which pass through the same parsing and outcome code as real responses. Alternative: a mock service worker library, which is more realistic but another dependency and setup.
+- Each mock transport returns a status and body, which pass through the same parsing and outcome code as real responses. Alternative: a mock service worker library, which is more realistic but another dependency and setup.
 - A configured endpoint that fails shows an error. It never falls back to mock data.
 
 **Every `VITE_` value is readable in the bundle. No secrets go in them.**
@@ -323,7 +328,7 @@ The frontend never calculates a score or priority. The timeline's "Not needed" s
 
 Points are budget + intent + timeline + category + size, from the [scoring table](BUSINESS_RULES.md#scoring). A dash means not given.
 
-| # | Category, intent | Budget, timeline, size | Points | Score, priority | Confidence, review | Status, age | Covers |
+| # | AI category, intent | Budget, timeline, size | Points | Score, priority | Confidence, review | Status, age | Covers |
 |---|---|---|---|---|---|---|---|
 | L01 | office-setup, ready-to-buy | 20000-plus, within-30-days, 201+ | 30+25+20+15+10 | 100 high | 0.94 | completed, 2 h | Top score |
 | L02 | bulk-order, ready-to-buy | 20000-plus, -, - | 30+25+0+15+0 | 70 high | 0.88 | completed, 1 d | High boundary; 2,000-character message and long names |
@@ -337,6 +342,8 @@ Points are budget + intent + timeline + category + size, from the [scoring table
 | L10 | recurring-supply, evaluating | 5000-19999, 1-3-months, 1-10 | 22+15+12+15+2 | 66 medium | 0.86 | failed at gmail-draft, 8 d | Failed Gmail; Slack sent |
 | L11 | bulk-order, ready-to-buy | 5000-19999, within-30-days, 11-50 | 22+25+20+15+5 | 87 high | 0.93 | synced, 3 min | Repeat contact of L03; still processing |
 | L12 | other, not-a-buyer | -, -, - | 0+0+0+0+0 | 0 low | 0.699, low-confidence | completed, 9 d | Just below threshold; low priority still notified |
+
+`customer_inquiry_category`: the same as the AI's for L01, L03, L05, L07, L09 and L11. **Different** for L06 (`product-question`) and L10 (`bulk-order`). Given while the AI has none for L08 (`office-setup`). Null for L02, L04 and L12.
 
 Slack message IDs: L01, L02, L03, L06, L07, L08, L10, L12. Gmail draft IDs: L01, L02, L03, L07, L09. L11 has neither yet.
 
@@ -387,13 +394,13 @@ React, Vite, TypeScript, Tailwind CSS, React Hook Form and Zod are **decided**. 
 | `zod` | 4.6.7 | Stack |
 | `@hookform/resolvers` | 7.0.26 | Connects Zod to React Hook Form; writing the adapter gains nothing |
 | `react-router` | 8.5.5 | Five routes, URL parameters, detail links. Hand-written history handling is easy to get wrong. |
-| `typescript` | 6.0.x, not 7.1.2 | See below |
+| `typescript` | 6.0.3, not 7.1.2 | Decided by the owner |
 | `vitest` | 5.1.2 | Uses the Vite config; tests the pure functions |
-| `eslint`, `typescript-eslint` and the React hooks plugin | 8.77.0 (`typescript-eslint`) | Lint, unless the Vite template ships another working linter |
+| `oxlint` | 1.99.0 | The Vite template's linter. Covers TypeScript, React hooks and accessibility in one package. |
 | `@fontsource-variable/archivo`, `…/source-sans-3` | 5.3.1, 5.3.2 | Self-hosted fonts from the design system; no requests to a font host |
 | `lucide-react` | 1.96.0 | Consistent accessible icons; only imported icons are bundled |
 
-- `typescript-eslint` 8.77.0 requires TypeScript below 6.1.0, so TypeScript is pinned to a version the linter supports.
+- TypeScript was held at 6.0 because `typescript-eslint` did not support 7. Oxlint has no such limit, so this can be reviewed later.
 - `react-router` 8.5.5 declares Node 22.22.0 or later and React 19.2.7 or later.
 - Template type packages (`@types/react`, `@types/react-dom`) come with these. Re-check versions and peer ranges at install.
 

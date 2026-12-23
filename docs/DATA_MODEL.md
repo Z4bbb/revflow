@@ -27,16 +27,17 @@ This is a **proposed** logical structure for a lead as it moves through the work
 | `message` | string | Source | |
 | `budgetRange` | enum or null | Source | |
 | `timeline` | enum or null | Source | |
+| `customer_inquiry_category` | enum or null | Source | What the customer chose in the form. Never overwritten by the AI, and never scored. |
 | **Classification** | | | |
-| `category` | enum | Derived (AI) | |
-| `intent` | enum | Derived (AI) | |
-| `summary` | string | Derived (AI) | Up to 300 characters |
-| `confidence` | number, 0 to 1 | Derived (AI) | The model's own estimate |
-| `extracted` | object | Derived (AI) | `products` (string array), `quantity` (number or null), `deadline` (string or null) |
+| `ai_inquiry_category` | enum or null | Derived (AI) | What the AI decided from the message. All five classification fields are null when its output is unusable. |
+| `intent` | enum or null | Derived (AI) | |
+| `summary` | string or null | Derived (AI) | Up to 300 characters |
+| `confidence` | number, 0 to 1, or null | Derived (AI) | The model's own estimate |
+| `extracted` | object or null | Derived (AI) | `products` (string array), `quantity` (number or null), `deadline` (string or null) |
 | **Decision** | | | |
-| `score` | integer, 0 to 100 | Derived (rules) | |
+| `score` | integer, 0 to 100, or null | Derived (rules) | Null when the lead is not scored |
 | `scoreReasons` | string array | Derived (rules) | Points per factor, so that a score can be explained |
-| `priority` | `high`, `medium`, `low` | Derived (rules) | |
+| `priority` | `high`, `medium`, `low`, or null | Derived (rules) | Null when the lead is not scored |
 | `needsReview` | boolean | Derived (rules) | |
 | `reviewReason` | enum or null | Derived (rules) | `low-confidence` or `invalid-ai-output` |
 | **External identifiers** | | | |
@@ -53,7 +54,9 @@ This is a **proposed** logical structure for a lead as it moves through the work
 | `submittedAt` | datetime | Derived | Set by n8n on receipt, because a browser clock cannot be trusted |
 | `processedAt` | datetime or null | Derived | |
 
-Allowed values for each enum are in [BUSINESS_RULES.md](BUSINESS_RULES.md).
+Allowed values are in [BUSINESS_RULES.md](BUSINESS_RULES.md), except `status`, `reviewReason` and `failedStep`, which are listed in this document.
+
+**Two categories, two owners.** `customer_inquiry_category` and `ai_inquiry_category` use the same six values but are separate facts, and either can be null. They may disagree, and no step resolves that: screens show both with their source. The names were set by the owner and are the only exception to `camelCase`.
 
 ## Processing status
 
@@ -76,6 +79,7 @@ The lead fields above cannot describe a run that failed before HubSpot was writt
 | `errorMessage` | string or null | A short, safe message written by the workflow. Never a raw API response, which can contain personal data. |
 | `attempts` | integer or null | Tries made at the step that failed; null when nothing failed |
 | `submittedAt`, `processedAt` | datetime, datetime or null | Same meaning as on the lead |
+| `slackMessageId`, `gmailDraftId` | string or null | Saved right after each step and before HubSpot is updated, so a rerun cannot notify or draft twice (decision D5). Used by n8n only, and not sent to the dashboard. |
 
 `classification` is not a `failedStep` value: when the AI call fails or returns unusable output, the lead goes to manual review and processing continues.
 
@@ -91,7 +95,7 @@ The model must return only this object. n8n checks it before use, and anything t
 
 ```json
 {
-  "category": "office-setup",
+  "ai_inquiry_category": "office-setup",
   "intent": "evaluating",
   "summary": "Wants desks and chairs for a new 25-person office.",
   "confidence": 0.86,

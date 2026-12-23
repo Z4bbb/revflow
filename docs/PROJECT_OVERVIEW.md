@@ -6,7 +6,7 @@ RevFlow is a planned lead management system for a small sales team. It takes an 
 
 It is a portfolio project. The business is fictional, the leads are synthetic, and the integrations are meant to be real.
 
-**Status:** Phase 1 (planning). No product feature exists yet. This document describes intent.
+**Status:** Phase 2 (frontend with sample data). No workflow or integration exists yet. This document describes intent.
 
 ## The business
 

@@ -2,13 +2,13 @@
 
 AI-assisted lead management for **Northstar Office Supply**, a fictional office supply business. A portfolio project: it must be realistic, explainable in an interview, and honest about what works. All businesses, people and leads are synthetic.
 
-## Current phase: 0, Foundation
+## Current phase: 2, Frontend application
 
-Phase 0 covers documentation, Claude Code configuration, local n8n preparation and MCP setup. Until the owner starts the next phase, do **not**:
+Phase 1 (planning) is approved. Phase 0 (foundation) is prepared, with the owner's n8n and account setup still pending; Phase 2 does not need it. Phase 2 builds the public site, quote form and dashboard in `frontend/` with labeled sample data, following `docs/FRONTEND_IMPLEMENTATION_PLAN.md`. Until the owner starts the next phase, do **not**:
 
-- initialize or build the frontend (landing page, lead form, dashboard, components)
-- build the lead workflow or scoring logic
+- build n8n workflows or scoring logic, or start Docker or n8n
 - connect HubSpot, DeepSeek, Slack or Gmail at runtime
+- show real customer data, or add authentication
 - create the 30-lead dataset, or deploy anything
 
 Never add onboarding automation, a second CRM or unrelated features. Phases: `docs/DEVELOPMENT_PLAN.md`.
@@ -24,6 +24,8 @@ Rules that do not bend:
 - Low-confidence classifications go to manual review.
 - Gmail creates drafts only. Nothing sends customer email automatically.
 - A duplicate submission creates no second CRM record or notification.
+- The customer's category and the AI's category are separate fields. The AI never overwrites the customer's.
+- The dashboard is read-only. Edits and review decisions happen in HubSpot.
 
 ## Stack
 
@@ -39,10 +41,11 @@ There is no separate backend or database. Adding either needs a documented reaso
 
 ## Structure
 
-- `docs/`: overview, architecture, business rules, data model, plan, integrations, test plan
+- `docs/`: overview, architecture, business rules, data model, plan, integrations, test plan, UX specs, design system, frontend architecture
 - `workflows/`: exported n8n workflows, with export rules in its README
 - `.claude/`: agents, path-scoped rules, skills, shared permissions
-- `frontend/` (Phase 1), `tests/fixtures/` and `tests/results/` (Phase 7): planned, not created yet
+- `frontend/`: the React app
+- `tests/fixtures/` and `tests/results/`: planned for Phase 8, not created yet
 
 ## Working principles
 
@@ -56,7 +59,7 @@ There is no separate backend or database. Adding either needs a documented reaso
 ## Conventions
 
 - TypeScript strict mode. `camelCase` for variables and JSON fields, `PascalCase` for components, `kebab-case` for other files.
-- Field names come from `docs/DATA_MODEL.md`. Do not invent variants.
+- Field names come from `docs/DATA_MODEL.md`. Do not invent variants. `customer_inquiry_category` and `ai_inquiry_category` are deliberate exceptions to `camelCase`.
 - Comments explain why, not what.
 - The owner works on Windows: give commands for Windows PowerShell 5.1 (no `&&`).
 

@@ -1,0 +1,59 @@
+# RevFlow frontend
+
+The Northstar public page with its quote form (`/`), and the read-only RevFlow dashboard (`/dashboard`). Both run on **labeled sample data**. Nothing is sent anywhere, and no n8n, HubSpot, Slack or Gmail connection exists yet.
+
+## Run it
+
+In Windows PowerShell, with Node.js 22.22 or later:
+
+```powershell
+Set-Location "$HOME\revflow\frontend"
+npm install
+npm run dev
+```
+
+Open <http://localhost:5173>. Press Ctrl+C to stop.
+
+| Command | Does |
+|---|---|
+| `npm run typecheck` | TypeScript check |
+| `npm run lint` | Oxlint, including accessibility rules. Warnings fail. |
+| `npm test` | Unit tests |
+| `npm run build` | Type check and production build in `dist/` |
+| `npm run preview` | Serves the build |
+
+## See the other states
+
+These work only with sample data.
+
+| Email entered in the quote form | Result |
+|---|---|
+| `invalid@example.com` | The server rejects fields |
+| `server-error@example.com` | Server error every time |
+| `flaky@example.com` | Fails once, then the retry works |
+| `timeout@example.com` | No answer for 15 seconds |
+
+| Dashboard address | Result |
+|---|---|
+| `/dashboard?mock=empty` | No data yet |
+| `/dashboard?mock=leads-error` or `runs-error` | One source fails, the other still works |
+| `/dashboard?mock=refresh-error` | Loads, then every Refresh fails |
+| `/dashboard?mock=slow` | Loading states, for 5 seconds |
+| `/dashboard/leads?mock=many` | 60 leads, to show paging |
+
+## Connecting real services later
+
+Copy `.env.example` to `.env.local` and restart. An empty value means sample data.
+
+- `VITE_LEAD_INTAKE_URL` (Phase 3): the intake webhook.
+- `VITE_DASHBOARD_API_URL` (Phase 4): **leave empty until access to lead data is protected.**
+
+Everything starting with `VITE_` is readable in the browser. Never put a secret in one.
+
+## Structure
+
+`src/features` holds the three features: `landing`, `lead-form` and `dashboard`. `src/api` is the only code that makes requests, `src/schemas` defines and checks the data, and `src/mocks` is the sample data. The reasoning is in [FRONTEND_ARCHITECTURE.md](../docs/FRONTEND_ARCHITECTURE.md).
+
+## Images
+
+There are no photos. The page uses flat panels with [Lucide](https://lucide.dev) icons (ISC license). If photos are added, record the source, author and license of each here.

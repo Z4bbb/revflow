@@ -1,6 +1,6 @@
 # Architecture
 
-This is the intended design. Nothing below is built yet except the n8n container configuration.
+This is the intended design. So far only the frontend (with sample data) and the n8n container configuration are being built.
 
 ## Runtime flow
 
@@ -39,7 +39,7 @@ Locally, the browser and n8n communicate over plain HTTP on `localhost`.
 
 **HubSpot as the system of record.** A separate database would hold a second copy of each lead and create a syncing problem. If deduplication needs a small store for submission keys, n8n's built-in Data Tables are the first option to evaluate.
 
-**CRM write before notifications.** If the workflow stops halfway, the lead is already safe, and a Slack message never links to a record that does not exist.
+**CRM write before notifications.** If the workflow stops after the HubSpot write, the lead is already safe, and a Slack message never links to a record that does not exist. A failure during or before that write is the subject of open [decision D10](FRONTEND_IMPLEMENTATION_PLAN.md#needed-later).
 
 **Validation in two places.** The form gives quick feedback. n8n enforces the rules, because anyone can call a webhook without using the form.
 

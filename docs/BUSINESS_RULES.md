@@ -14,6 +14,9 @@
 | `companySize` | No | One of `1-10`, `11-50`, `51-200`, `201+` |
 | `budgetRange` | No | One of `under-1000`, `1000-4999`, `5000-19999`, `20000-plus` (USD) |
 | `timeline` | No | One of `within-30-days`, `1-3-months`, `over-3-months`, `not-sure` |
+| `customer_inquiry_category` | No | One of the six category values under [AI classification](#ai-classification) |
+
+Confirmed: `customer_inquiry_category` is the customer's own choice. The AI never overwrites it, and it earns no points.
 
 ## Validation
 
@@ -35,7 +38,7 @@ Two different situations need different treatment (proposed):
 
 ## AI classification
 
-Confirmed: the output is structured and contains category, intent, summary, confidence and relevant extracted information.
+Confirmed: the output is structured and contains a category (`ai_inquiry_category`), intent, summary, confidence and relevant extracted information.
 
 Proposed categories:
 
@@ -71,7 +74,7 @@ Proposed points, 100 maximum:
 | Budget | `20000-plus` 30, `5000-19999` 22, `1000-4999` 12, `under-1000` 4, not given 0 |
 | Intent | `ready-to-buy` 25, `evaluating` 15, `researching` 5, `not-a-buyer` 0 |
 | Timeline | `within-30-days` 20, `1-3-months` 12, `over-3-months` 4, `not-sure` or not given 0 |
-| Category | `office-setup`, `bulk-order` or `recurring-supply` 15, `product-question` 5, others 0 |
+| Category (`ai_inquiry_category` only) | `office-setup`, `bulk-order` or `recurring-supply` 15, `product-question` 5, others 0 |
 | Company size | `201+` 10, `51-200` 8, `11-50` 5, `1-10` 2, not given 0 |
 
 ## Priority (proposed)
@@ -84,15 +87,21 @@ Proposed points, 100 maximum:
 
 Priority and review status are separate: a high-scoring lead can also need review.
 
+## Dashboard definitions (confirmed)
+
+- **Qualified:** priority is high or medium, `needsReview` is false, and `ai_inquiry_category` is not `support` or `other`. This is the same condition as for creating an email draft.
+- **New:** submitted within the last 7 days. It says nothing about a sales stage in the CRM.
+- **Read-only:** the dashboard changes nothing in v1. Editing records and making review decisions happen in HubSpot.
+
 ## Slack notifications (proposed)
 
 - Notify for high and medium priority, and for every lead needing review. Low priority leads appear only in HubSpot and the dashboard.
 - One message per submission, sent after the HubSpot write succeeds.
-- Include company, category, priority, score, review status and a HubSpot link. Leave out the email address, phone number and full message.
+- Include company, the AI's category, priority, score, review status and a HubSpot link. Leave out the email address, phone number and full message.
 
 ## Email drafts
 
 - Confirmed: drafts only. No customer email is sent automatically.
 - Proposed: create one draft per submission for high and medium priority leads that do not need review.
-- Proposed: skip `support` and `other`.
+- Proposed: skip leads whose `ai_inquiry_category` is `support` or `other`.
 - Proposed: a draft must not state a price, discount, stock level or delivery date, because the system has no source for them.

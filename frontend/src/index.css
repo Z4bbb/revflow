@@ -1,0 +1,105 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/wght.css';
+@import '@fontsource-variable/source-sans-3/wght.css';
+
+/* Tokens from docs/DESIGN_SYSTEM.md. Change them there first. */
+@theme {
+  /* Tailwind's own palette is removed so that only documented colors can be used. */
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-ink: #1c2733;
+  --color-slate: #52606d;
+  --color-navy: #16324f;
+  --color-navy-dark: #0e2338;
+  --color-line: #d5d9de;
+  --color-control: #74818e;
+  --color-link: #1f5fa8;
+  --color-marigold: #f4b63f;
+  --color-marigold-dark: #e3a32b;
+  --color-paper: #f7f5f0;
+  --color-surface: #f4f6f8;
+  --color-accent: #1f5fa8;
+  --color-accent-dark: #174a85;
+  --color-accent-tint: #e8f0f9;
+  --color-row-hover: #eef2f6;
+  --color-navy-tint: #dce6f0;
+  --color-grey-tint: #e9edf1;
+  --color-review: #7a4a00;
+  --color-review-tint: #fdf1dc;
+  --color-danger: #a4262c;
+  --color-danger-tint: #fbecec;
+  --color-success: #1e6b45;
+
+  --font-sans: 'Source Sans 3 Variable', system-ui, sans-serif;
+  --font-heading: 'Archivo Variable', system-ui, sans-serif;
+
+  --text-*: initial;
+  --text-meta: 0.875rem;
+  --text-meta--line-height: 1.4;
+  --text-app: 0.9375rem;
+  --text-app--line-height: 1.5;
+  --text-field: 1rem;
+  --text-field--line-height: 1.5;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.6;
+  --text-group: 1.125rem;
+  --text-group--line-height: 1.35;
+  --text-page: 1.375rem;
+  --text-page--line-height: 1.25;
+  --text-page-lg: 1.5rem;
+  --text-page-lg--line-height: 1.25;
+  --text-section: 1.625rem;
+  --text-section--line-height: 1.2;
+  --text-section-lg: 2.125rem;
+  --text-section-lg--line-height: 1.2;
+  --text-metric: 1.75rem;
+  --text-metric--line-height: 1.1;
+  --text-metric-lg: 2rem;
+  --text-metric-lg--line-height: 1.1;
+  --text-hero: 2.25rem;
+  --text-hero--line-height: 1.1;
+  --text-hero-lg: 3.25rem;
+  --text-hero-lg--line-height: 1.1;
+
+  --radius-*: initial;
+  --radius-control: 4px;
+  --shadow-*: initial;
+  --shadow-float: 0 8px 24px rgb(14 35 56 / 0.16);
+
+  --default-transition-duration: 120ms;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-white font-sans text-ink;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-link);
+    outline-offset: 2px;
+  }
+  .on-dark :focus-visible {
+    outline-color: var(--color-white);
+  }
+  /* Headings receive focus from code after navigation. They are not controls. */
+  :is(h1, h2)[tabindex='-1']:focus {
+    outline: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
