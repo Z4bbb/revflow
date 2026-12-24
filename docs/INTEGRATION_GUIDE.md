@@ -9,6 +9,7 @@ Checked against official documentation on 2026-12-23. These tools change often, 
 | n8n-MCP | Claude Code's access to n8n documentation and the local instance | Development | Installed; documentation tools tested; instance not connected |
 | HubSpot Remote MCP | Claude Code's access to HubSpot CRM data | Development | Not configured; needs owner's OAuth setup |
 | HubSpot Developer MCP | Claude Code's access to HubSpot app development tools | Development | Not installed; not recommended for v1 |
+| n8n lead intake webhook | Receives, checks and stores quote requests | Runtime | Tested in throwaway containers; installed in the owner's n8n on 2026-12-24 |
 | HubSpot n8n node or REST API | RevFlow's CRM integration | Runtime | Phase 4 |
 | DeepSeek API | RevFlow's AI classification | Runtime | Phase 5 |
 | Slack | RevFlow's notifications | Runtime | Phase 6 |
@@ -175,7 +176,7 @@ Source: [HubSpot's developer MCP documentation](https://developers.hubspot.com/d
 
 ## Runtime integrations
 
-None is configured. These notes prepare for the phase that builds each one.
+No outside service is configured. These notes prepare for the phase that builds each one.
 
 ### HubSpot: n8n node or REST API (Phase 4)
 

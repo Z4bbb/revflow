@@ -1,6 +1,6 @@
 # Data model
 
-This is a **proposed** logical structure for a lead as it moves through the workflow. It is not a database schema: RevFlow has no database of its own, and HubSpot is the system of record.
+This is a **proposed** logical structure for a lead as it moves through the workflow. It is not a database schema: RevFlow has no database of its own, and HubSpot is the system of record. Until a lead reaches HubSpot, the n8n Data Table `lead_submissions` holds it.
 
 ## Three kinds of data
 
@@ -64,7 +64,28 @@ Allowed values are in [BUSINESS_RULES.md](BUSINESS_RULES.md), except `status`, `
 received → validated → classified → scored → synced → completed
 ```
 
-`rejected` (failed validation) and `failed` (stopped after retries) end the flow. Needing review is not a status: `needsReview` is separate, because a lead can be fully processed and still need a person.
+`rejected` (failed validation) and `failed` (stopped after retries) end the flow. `duplicate` also ends it: the record repeats an earlier one. Phase 3 builds the steps up to `validated`; later statuses arrive with their phases.
+
+`rejected` and `duplicate` never reach the dashboard. Rejected submissions are not stored, and the webhook that will serve runs must leave duplicates out.
+
+ Needing review is not a status: `needsReview` is separate, because a lead can be fully processed and still need a person.
+
+## Stored submission
+
+The Data Table `lead_submissions`, one row per accepted request. It holds every source field, `emailNormalized` and `submittedAt`, and these:
+
+| Column | Meaning |
+|---|---|
+| `id` | Row number, given by n8n. The lowest number among copies is the original. |
+| `status` | `received`, then `validated`, `duplicate` or `failed` |
+| `attempts` | How many times processing has claimed the record, 3 at most |
+| `executionId` | The n8n run that claimed it last |
+| `lastAttemptAt` | When that was. It also keeps other runs away for 5 minutes. |
+| `failedStep`, `errorMessage` | What went wrong last. Cleared on success. |
+| `duplicateOf` | `id` of the original, for a duplicate |
+| `processedAt` | Set when a lead is completed, from Phase 4 on |
+
+It contains personal data, and **nothing deletes it yet**. Until Phase 4 it is the only copy of a lead. How long rows are kept after a lead reaches HubSpot is decided in Phase 7.
 
 ## Automation run (proposed)
 
@@ -77,13 +98,13 @@ The lead fields above cannot describe a run that failed before HubSpot was writt
 | `status` | enum | Same values as the lead's processing status. `rejected` submissions are not recorded: they get a 400 response and stop. |
 | `failedStep` | enum or null | `duplicate-check`, `scoring`, `crm-sync`, `slack-notification` or `gmail-draft` |
 | `errorMessage` | string or null | A short, safe message written by the workflow. Never a raw API response, which can contain personal data. |
-| `attempts` | integer or null | Tries made at the step that failed; null when nothing failed |
+| `attempts` | integer or null | Tries made at the step that failed; null when nothing failed. The stored `attempts` counts processing runs, so it is sent only when `failedStep` is set. |
 | `submittedAt`, `processedAt` | datetime, datetime or null | Same meaning as on the lead |
 | `slackMessageId`, `gmailDraftId` | string or null | Saved right after each step and before HubSpot is updated, so a rerun cannot notify or draft twice (decision D5). Used by n8n only, and not sent to the dashboard. |
 
 `classification` is not a `failedStep` value: when the AI call fails or returns unusable output, the lead goes to manual review and processing continues.
 
-Where this is stored is decided in Phase 3. An n8n Data Table is the likely option, and could also hold submission keys.
+A run is not stored separately. It is read from `lead_submissions`, leaving out the personal data (decision D5, settled in Phase 3). Phase 6 adds the Slack and Gmail columns.
 
 ## Format of `scoreReasons`
 
@@ -111,9 +132,9 @@ It has no score, priority or recipient, because the model decides none of those.
 |---|---|
 | Contact, company, deal | HubSpot |
 | Classification, score, status, `submissionId` | HubSpot custom properties (proposed; to be designed in Phase 4) |
-| Automation runs | n8n Data Table (proposed; decided in Phase 3) |
+| Accepted submissions and their processing state | n8n Data Table `lead_submissions` |
 | Step-by-step processing detail | n8n execution history, which n8n prunes over time |
 
-Execution history contains the submitted personal data, so retention settings should be reviewed in Phase 7.
+n8n keeps only failed executions, for 7 days, because each holds the submitted personal data. Phase 7 reviews this.
 
 A separate database would be justified only by a need HubSpot cannot meet, such as reports it does not support or lookups too slow for duplicate checks. Neither has been shown.

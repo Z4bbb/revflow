@@ -6,8 +6,8 @@ Foundation is Phase 0. Phase 1 plans the website and dashboard. The eight phases
 |---|---|---|
 | 0 | Foundation | Prepared; owner setup steps pending |
 | 1 | Website and dashboard planning | Approved |
-| 2 | Frontend application | In progress |
-| 3 | Local n8n setup and webhook | Not started |
+| 2 | Frontend application | Built and committed; public site redesigned before Phase 3 |
+| 3 | Local n8n setup and webhook | Built and tested; owner setup steps pending |
 | 4 | HubSpot integration | Not started |
 | 5 | AI classification | Not started |
 | 6 | Scoring, Slack and Gmail | Not started |
@@ -33,7 +33,7 @@ Specify the public page, quote form, dashboard, visual identity and frontend str
 
 Create the Vite project and build the public page, the quote form and the dashboard using sample data, in the order given in [FRONTEND_IMPLEMENTATION_PLAN.md](FRONTEND_IMPLEMENTATION_PLAN.md).
 
-**Status:** built and reviewed on 2026-12-23, waiting for the owner's acceptance. Open checks: a screen reader, and a keyboard pass by hand. See the [results](FRONTEND_IMPLEMENTATION_PLAN.md#results-2026-12-23).
+**Status:** built, reviewed and committed on 2026-12-23. The public site was then redesigned with real photographs. Open checks: a screen reader, and a keyboard pass by hand. See the [results](FRONTEND_IMPLEMENTATION_PLAN.md#results-2026-12-23).
 
 **Done when:** the form accepts valid input, explains invalid input, works by keyboard and on mobile, and builds without errors. The dashboard is clearly labeled as sample data.
 
@@ -41,13 +41,15 @@ Create the Vite project and build the public page, the quote form and the dashbo
 
 ## Phase 3: Local n8n setup and webhook
 
-Start n8n, connect n8n-MCP to it, and build a webhook that validates submissions. Choose where submission keys are stored.
+Start n8n and build a webhook that validates, stores and deduplicates submissions. How it works: [workflows/README.md](../workflows/README.md).
 
-**Needs:** port 5678 free, and an n8n API key.
+**Status:** built and tested in throwaway n8n containers on 2026-12-23. The owner installed it in their own n8n on 2026-12-24 and reported that the setup steps were done.
+
+**Needs:** port 5678 free. An n8n API key is needed only to connect n8n-MCP, which is optional.
 
 **Done when:** the form reaches n8n, bad input gets a 400 response with field errors, and a repeated `submissionId` is recognized.
 
-**You will be able to explain:** webhooks, CORS and idempotency.
+**You will be able to explain:** webhooks, CORS, idempotency, and why a lead is saved before the customer gets an answer.
 
 ## Phase 4: HubSpot integration
 

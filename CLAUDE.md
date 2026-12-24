@@ -2,11 +2,11 @@
 
 AI-assisted lead management for **Northstar Office Supply**, a fictional office supply business. A portfolio project: it must be realistic, explainable in an interview, and honest about what works. All businesses, people and leads are synthetic.
 
-## Current phase: 2, Frontend application
+## Current phase: 3, Local n8n setup and webhook
 
-Phase 1 (planning) is approved. Phase 0 (foundation) is prepared, with the owner's n8n and account setup still pending; Phase 2 does not need it. Phase 2 builds the public site, quote form and dashboard in `frontend/` with labeled sample data, following `docs/FRONTEND_IMPLEMENTATION_PLAN.md`. Until the owner starts the next phase, do **not**:
+Phases 1 and 2 are done. Phase 3 is lead intake: the form posts to n8n, which validates, stores and deduplicates (`workflows/README.md`). It was tested in throwaway containers, and the owner installed it in their own n8n on 2026-12-24. The dashboard still uses labeled sample data. Until the owner starts the next phase, do **not**:
 
-- build n8n workflows or scoring logic, or start Docker or n8n
+- build AI classification or scoring logic
 - connect HubSpot, DeepSeek, Slack or Gmail at runtime
 - show real customer data, or add authentication
 - create the 30-lead dataset, or deploy anything
@@ -45,6 +45,7 @@ There is no separate backend or database. Adding either needs a documented reaso
 - `workflows/`: exported n8n workflows, with export rules in its README
 - `.claude/`: agents, path-scoped rules, skills, shared permissions
 - `frontend/`: the React app
+- `tests/workflows/`: automated tests of the exported workflows
 - `tests/fixtures/` and `tests/results/`: planned for Phase 8, not created yet
 
 ## Working principles

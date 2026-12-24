@@ -1,6 +1,6 @@
 # RevFlow frontend
 
-The Northstar public page with its quote form (`/`), and the read-only RevFlow dashboard (`/dashboard`). Both run on **labeled sample data**. Nothing is sent anywhere, and no n8n, HubSpot, Slack or Gmail connection exists yet.
+The Northstar public page with its quote form (`/`), and the read-only RevFlow dashboard (`/dashboard`). By default both run on **labeled sample data** and nothing is sent anywhere. The form can be connected to local n8n. The dashboard cannot be connected yet.
 
 ## Run it
 
@@ -41,11 +41,11 @@ These work only with sample data.
 | `/dashboard?mock=slow` | Loading states, for 5 seconds |
 | `/dashboard/leads?mock=many` | 60 leads, to show paging |
 
-## Connecting real services later
+## Connecting real services
 
 Copy `.env.example` to `.env.local` and restart. An empty value means sample data.
 
-- `VITE_LEAD_INTAKE_URL` (Phase 3): the intake webhook.
+- `VITE_LEAD_INTAKE_URL`: the intake webhook, `http://localhost:5678/webhook/lead-intake`. Install the [workflows](../workflows/README.md#installing-in-local-n8n) first. n8n lets a browser page send requests only from `http://localhost:5173` and `http://127.0.0.1:5173`.
 - `VITE_DASHBOARD_API_URL` (Phase 4): **leave empty until access to lead data is protected.**
 
 Everything starting with `VITE_` is readable in the browser. Never put a secret in one.
@@ -56,4 +56,4 @@ Everything starting with `VITE_` is readable in the browser. Never put a secret 
 
 ## Images
 
-There are no photos. The page uses flat panels with [Lucide](https://lucide.dev) icons (ISC license). If photos are added, record the source, author and license of each here.
+Real photographs, all CC0, in `public/images`. Creators, sources and licences: [IMAGE_ATTRIBUTIONS.md](../docs/IMAGE_ATTRIBUTIONS.md). `Photo` in `src/features/landing` writes the responsive markup. Interface icons are from [Lucide](https://lucide.dev) (ISC license).

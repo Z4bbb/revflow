@@ -21,14 +21,19 @@ A visitor can read the Northstar page and complete the quote form. A sales repre
 
 | ID | Question | Decide in | Recommendation |
 |---|---|---|---|
-| **D5** | Where are automation runs stored? | Phase 3 | An n8n Data Table. HubSpot cannot hold a run that failed before reaching HubSpot. Save the Slack and Gmail IDs there right after each step, before updating HubSpot. Otherwise a failed HubSpot update followed by a rerun would notify or draft twice. |
 | **D6** | Which HubSpot record holds an inquiry? | Phase 4 | One deal per inquiry, linked to the contact. Properties on the contact would be overwritten by that customer's next inquiry. The number of custom properties needed must be checked against the account's limit. |
 | **D7** | How is the dashboard protected? | Before it shows CRM data | Already open in [ARCHITECTURE.md](ARCHITECTURE.md#open-decisions). n8n's own user login on the webhook is worth testing first. |
 | **D8** | Is a lead scored when the AI output is unusable? | Phase 6 | No: leave score and priority empty. A partial score would look like a real low priority. BUSINESS_RULES.md does not cover this case. |
-| **D9** | What happens when a customer corrects a field other than the message and resends within 24 hours? | Phase 3 | Keep it as a duplicate, but update the contact with the corrected details. No second record or message. |
-| **D10** | How is a lead rescued if it fails before HubSpot, after the customer was told it arrived? | Phase 3, before the intake webhook replies early | (a) A failed run never blocks reprocessing: the same submission sent again is processed, not answered with "the earlier outcome". (b) The submitted data stays recoverable for a set period, by configuring how long n8n keeps failed executions. BUSINESS_RULES.md covers neither yet. |
 
-D10 is the most important of these: without it, an accepted inquiry could disappear. D8 affects sample data in Phase 2, which uses the recommendation. The screens handle both answers.
+D8 affects the sample data, which uses the recommendation. The screens handle both answers.
+
+### Settled in Phase 3
+
+| ID | Decision |
+|---|---|
+| **D5** | Automation runs are read from the n8n Data Table `lead_submissions`. Slack and Gmail IDs will be saved there right after each step, before HubSpot is updated. |
+| **D9** | A resend with a corrected detail is a duplicate, but it is saved in full. Phase 4 uses the newest details for the contact. |
+| **D10** | The full request is saved before the customer is told that it arrived. Unfinished records are retried up to 3 times and then marked `failed`. The same request sent again gives a failed one new attempts. Details: [workflows/README.md](../workflows/README.md#how-intake-works). |
 
 ### Settled during planning
 
@@ -48,7 +53,7 @@ Routine choices, listed so that they can be challenged:
 | Node.js | Installed (24.21.0), new enough for current Vite and React Router |
 | npm packages | Installed. Listed in [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) |
 | TypeScript and linter compatibility | Settled: TypeScript 6.0 with Oxlint |
-| Four licensed photos | Deferred. Icon panels are used instead |
+| Licensed photos | Seven, added in the redesign before Phase 3. See [IMAGE_ATTRIBUTIONS.md](IMAGE_ATTRIBUTIONS.md) |
 | Northstar logo SVG | Drawn |
 | n8n, HubSpot and other accounts | Not needed in Phase 2 |
 
@@ -83,7 +88,7 @@ If time runs short, cut in this order: photos, column sorting by company, the se
 | ID | Criterion |
 |---|---|
 | W1 | All seven sections appear in order, with one `h1` and an `h2` for every later section |
-| W2 | "Request a quote" in the navigation and hero brings the form heading into view, not covered by the header, and moves focus to it |
+| W2 | "Get a quote" in the header and "Send us your list" in the hero bring the form heading into view, not covered by the header, and moves focus to it |
 | W3 | At 375 x 667, the hero heading and button are visible without scrolling |
 | W4 | The mobile menu opens and closes by touch and keyboard, and Escape returns focus to its button |
 | W5 | No page element looks clickable without being so, and there is no cart, account, price or product page |
@@ -176,13 +181,25 @@ Type check, lint, 111 unit tests and the production build pass. The criteria wer
 
 Not tested: Firefox, Safari, a physical phone, or any real service.
 
+### Results after the redesign, 2026-12-23
+
+The form, website, dashboard and accessibility scripts were run again on the redesigned pages, and all passed. Additional checks:
+
+| Check | Result |
+|---|---|
+| Focused fields and their labels stay clear of the sticky header, at 390, 768, 1280 x 600 and 1440 px | Passed after a fix |
+| The connected build in Chrome, sending to a real local n8n: success, repeat, storage failure, retry | Passed |
+| W7 (page complete with images blocked) | Passed: alt text and the full product lists remain |
+| A8 (screen reader) | **Still not tested** |
+
+
 ## Risks
 
 | Risk | Effect | Response |
 |---|---|---|
 | Phase 4 stores fewer fields than the details page needs | Empty sections with real data | The data requirements table in DASHBOARD_UX_SPEC.md is an input to the Phase 4 property design |
 | The frontend repeats two business rules (qualified, and when Slack or Gmail is not needed) | They drift from n8n | Keep them in one file that names its source section in BUSINESS_RULES.md; move them to n8n's response if they change often |
-| An accepted lead fails before HubSpot and cannot be recovered | A lost customer inquiry | Settle D10 in Phase 3; test it in Phase 7 |
+| An accepted lead fails before HubSpot and cannot be recovered | A lost customer inquiry | Settled: saved first, retried, visible as `failed` |
 | Loading every lead at once | Slow with many leads | Acceptable at portfolio scale; the architecture document says when to change it |
 | Someone mistakes sample data for working integrations | Damages credibility | Labels on every sample screen, and in the README and demo |
 | The dashboard is opened to others before access control exists | Exposes customer data | Sample data only until D7 is settled |

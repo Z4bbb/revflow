@@ -1,5 +1,5 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/archivo/wght.css';
+@import '@fontsource-variable/archivo/wdth.css';
 @import '@fontsource-variable/source-sans-3/wght.css';
 
 /* Tokens from docs/DESIGN_SYSTEM.md. Change them there first. */
@@ -17,6 +17,7 @@
   --color-marigold: #f4b63f;
   --color-marigold-dark: #e3a32b;
   --color-paper: #f7f5f0;
+  --color-kraft: #c9b594; /* public site surfaces only */
   --color-surface: #f4f6f8;
   --color-accent: #1f5fa8;
   --color-accent-dark: #174a85;
@@ -64,9 +65,18 @@
   --radius-*: initial;
   --radius-control: 4px;
   --shadow-*: initial;
-  --shadow-float: 0 8px 24px rgb(14 35 56 / 0.16);
+
+  --font-typed: 'Courier New', Courier, monospace;
 
   --default-transition-duration: 120ms;
+
+  --animate-stamp: stamp 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  @keyframes stamp {
+    from {
+      opacity: 0;
+      transform: rotate(-2deg) scale(1.18);
+    }
+  }
 }
 
 @layer base {
@@ -82,6 +92,10 @@
   :focus-visible {
     outline: 3px solid var(--color-link);
     outline-offset: 2px;
+  }
+  /* The public page sits on marigold, kraft and paper, where link blue is too faint. */
+  .on-flood :focus-visible {
+    outline-color: var(--color-navy);
   }
   .on-dark :focus-visible {
     outline-color: var(--color-white);
@@ -100,6 +114,60 @@
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Public site only. The dashboard does not use these classes. */
+@layer base {
+  /* Keeps whatever is scrolled to or focused clear of the sticky header (4rem, then 5rem high). */
+  html:has(.on-flood) {
+    scroll-padding-block: 4.5rem 1.5rem;
+    @media (min-width: 64rem) {
+      scroll-padding-top: 5.5rem;
+    }
+    /* The header is not sticky here. */
+    @media (max-height: 29.99rem) {
+      scroll-padding-top: 0;
+    }
+  }
+  /* Room for the label and help text above a field, and for the error below it. */
+  .on-flood :is(input, select, textarea) {
+    scroll-margin-block: 5.5rem 3rem;
+  }
+}
+
+@layer components {
+  .display {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-stretch: 75%;
+    line-height: 0.95;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  /* The vw ceilings keep long words inside a 320px screen when the browser font size is doubled. */
+  .display-hero {
+    font-size: min(clamp(3.25rem, 1.25rem + 6.4vw, 7rem), 17vw);
+  }
+  .display-section {
+    font-size: min(clamp(2.5rem, 1.5rem + 3.4vw, 4.5rem), 13.5vw);
+  }
+  .display-entry {
+    font-size: min(clamp(2rem, 1.35rem + 2.2vw, 3.25rem), 11vw);
+  }
+  .select-chevron {
+    appearance: none;
+    padding-right: 2.75rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'%3E%3Cpath d='M1 1l7 7 7-7' fill='none' stroke='%2316324f' stroke-width='2.5'/%3E%3C/svg%3E");
+    background-position: right 1rem center;
+    background-repeat: no-repeat;
+    background-size: 0.875rem;
+  }
+  @media (forced-colors: active) {
+    .select-chevron {
+      appearance: auto;
     }
   }
 }

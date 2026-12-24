@@ -28,31 +28,31 @@ export function FormField({ name, label, required, help, error, footer, children
     .join(' ')
 
   return (
-    // Subgrid lines up the controls of two side-by-side fields when only one has help text.
-    // Spacing is padding, not gap, so that an unused row takes no height.
-    <div className="grid content-start sm:row-span-4 sm:grid-rows-subgrid">
-      <label htmlFor={id} className="pb-1.5 text-meta font-semibold">
-        {label}
-        {!required && <span className="font-normal text-slate"> (optional)</span>}
-      </label>
-      {help ? (
-        <p id={`${id}-help`} className="pb-1.5 text-meta text-slate">
-          {help}
-        </p>
-      ) : (
-        <div className="hidden sm:block" />
-      )}
-      {children({
-        id,
-        // The ring thickens the error border to 2px without moving anything.
-        className: `w-full min-w-0 rounded-control border bg-white px-3 text-field text-ink placeholder:text-slate ${
-          error ? 'border-danger ring-1 ring-danger ring-inset' : 'border-control'
-        }`,
-        'aria-describedby': describedBy || undefined,
-        'aria-invalid': error ? true : undefined,
-        'aria-required': required || undefined,
-      })}
-      <div>
+    // A ruled row of the order form. From lg the question is on the left and the answer on the
+    // right. Below that, subgrid lines up the controls of two side-by-side fields.
+    <div className="grid content-start py-5 sm:max-lg:row-span-2 sm:max-lg:grid-rows-subgrid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-x-6 xl:grid-cols-[15.5rem_minmax(0,1fr)]">
+      <div className="pb-2 lg:pb-0">
+        <label htmlFor={id} className="block text-field leading-snug font-semibold text-navy lg:pt-3">
+          {label}
+          {!required && <span className="font-normal text-slate"> (optional)</span>}
+        </label>
+        {help && (
+          <p id={`${id}-help`} className="pt-1 text-meta text-slate">
+            {help}
+          </p>
+        )}
+      </div>
+      <div className="min-w-0">
+        {children({
+          id,
+          // The ring thickens the error border to 2px without moving anything.
+          className: `block w-full min-w-0 rounded-control border bg-white px-3 text-field text-ink placeholder:text-slate ${
+            error ? 'border-danger ring-1 ring-danger ring-inset' : 'border-control'
+          }`,
+          'aria-describedby': describedBy || undefined,
+          'aria-invalid': error ? true : undefined,
+          'aria-required': required || undefined,
+        })}
         {footer && <div id={`${id}-footer`}>{footer}</div>}
         {error && (
           <p id={`${id}-error`} className="flex items-start gap-1.5 pt-1.5 text-meta text-danger">

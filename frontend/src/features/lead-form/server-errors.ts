@@ -2,7 +2,7 @@ import type { IntakeFieldError } from '../../schemas/lead-intake'
 import { emptyLeadForm, type LeadFormInput } from './form-schema'
 
 export const UNCONFIRMED_MESSAGE =
-  "We couldn't confirm that your request was sent. Your details are still here. Please try again."
+  "We couldn’t confirm that your request was sent. Your details are still here. Please try again."
 
 type FieldName = keyof LeadFormInput
 const fieldNames = Object.keys(emptyLeadForm) as FieldName[]

@@ -2,7 +2,6 @@ import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router'
 import { Hero } from './hero'
 import { HowItWorks } from './how-it-works'
-import { anchorOffset } from './layout'
 import { ProductCategories } from './product-categories'
 import { QuoteSection } from './quote-section'
 import { goToSection } from './section-navigation'
@@ -20,16 +19,16 @@ export function LandingPage() {
   }, [hash, key])
 
   return (
-    <div className="text-body">
-      <title>Northstar Office Supply | Furniture, supplies and equipment for business</title>
+    <div className="on-flood text-body">
+      <title>Northstar Office Supply | Furniture, supplies and equipment</title>
       <Link
         to="#main"
-        className="sr-only z-20 rounded-control bg-white text-link focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:px-4 focus:py-3"
+        className="sr-only z-30 rounded-control bg-white text-link focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:px-4 focus:py-3"
       >
         Skip to main content
       </Link>
       <SiteHeader />
-      <main id="main" className={anchorOffset}>
+      <main id="main">
         <Hero />
         <ProductCategories />
         <WhyNorthstar />

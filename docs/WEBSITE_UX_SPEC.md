@@ -3,7 +3,9 @@
 One page at `/` for Northstar Office Supply, ending in a request-a-quote form. Colors, type and controls are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). Field rules are in [BUSINESS_RULES.md](BUSINESS_RULES.md#lead-fields-proposed).
 
 **Decided by the owner:** the section list, the embedded form, and no shop, cart, accounts, payments or extra pages.
-**Approved with Phase 1:** layout, copy and field order.
+**Approved with Phase 1:** field order and form behavior. Layout, copy and photography were redesigned at the owner's request before Phase 3.
+
+**The idea:** a printed trade catalogue and its order form. Real objects on a desk, heavy condensed type, ruled lines and flat color.
 
 ## Who it is for
 
@@ -19,96 +21,70 @@ An office manager or buyer who needs furniture, supplies or equipment for a busi
 
 | # | Section | `id` | Background |
 |---|---|---|---|
-| 1 | Navigation | | White |
-| 2 | Hero | `top` | White |
-| 3 | Product categories | `products` | `paper` |
-| 4 | Why Northstar | `why-northstar` | White |
-| 5 | How it works | `how-it-works` | `paper` |
-| 6 | Request a quote | `request-a-quote` | White |
+| 1 | Header | | Marigold |
+| 2 | Hero | `top` | Marigold |
+| 3 | What we supply | `products` | White |
+| 4 | Why Northstar | `why-northstar` | Navy |
+| 5 | How it works | `how-it-works` | Kraft |
+| 6 | Request a quote | `request-a-quote` | `paper` |
 | 7 | Contact and footer | `contact` | `navy-dark` |
 
 The page has one `h1`, in the hero. Every other section starts with an `h2`.
 
 ## Sections
 
-### 1. Navigation
+### 1. Header
 
 - **Purpose:** identify the company and keep the form one click away.
-- **Content:** wordmark (links to `#top`); links Products, Why Northstar, How it works, Contact; accent button "Request a quote".
-- **Layout:** one 72 px row, sticky, with a bottom border. 60 px on mobile.
-- **Hierarchy:** the button is the only filled element.
-- **Components:** `SiteHeader`, which contains the mobile menu.
-- **Interaction:** links scroll to the section and move keyboard focus to its heading. Sections use `scroll-margin-top`, so the sticky header does not cover the heading. The first focusable item on the page is "Skip to main content".
-- **Responsive:** below 768 px the links collapse behind a "Menu" button with `aria-expanded`. The quote button stays visible beside it. The menu closes on selection, on Escape (focus returns to the button) and on resize. It is a disclosure, not a modal, so focus is not trapped.
+- **Content:** wordmark (to `#top`); What we supply, Why Northstar, How it works, Contact; button "Get a quote".
+- **Layout:** one sticky row that shares the hero's background, with no line between them. It is not sticky on very short windows, where it would cover the page.
+- **Interaction:** links scroll to the section and move keyboard focus to its heading, which `scroll-margin-top` keeps clear of the header. The first focusable item is "Skip to main content".
+- **Responsive:** below 1024 px the links move behind a "Menu" button with `aria-expanded`. The quote button stays visible. The menu closes on selection, on Escape (focus returns to the button) and on resize. It is a disclosure, not a modal, so focus is not trapped.
 
 ### 2. Hero
 
 - **Purpose:** say what Northstar sells, to whom, and how to start.
-- **Content:**
-  - `h1`: "Office furniture, supplies and equipment for growing businesses"
-  - Text: "Tell us what your workplace needs. Our sales team will review your request and follow up about a quote."
-  - Accent button: "Request a quote", to `#request-a-quote`
-  - Text link: "See what we supply", to `#products`
-  - Decorative catalogue panel of product icons (a photo may replace it; see [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md#pictures))
-- **Layout:** from 1024 px, text takes 6 of 12 columns and the panel 6. The panel runs to the right edge of the window. No text sits on it.
-- **Hierarchy:** heading, then button, then panel.
-- **Components:** `Hero`.
-- **Interaction:** the button scrolls to the form and focuses the form heading, not the first field, so that a mobile keyboard does not open unasked.
-- **Responsive:** stacks as text, button, panel. The heading and button are visible without scrolling on a 375 x 667 screen.
+- **Content:** `h1` "Everything an office runs out of."; "And the desks, chairs and printers it runs on. Northstar supplies businesses of every size, from the stationery cupboard to a whole new floor."; button "Send us your list"; link "See what we supply".
+- **Layout:** the heading at left, with clips, a pencil and a cup of paper clips lying on the same marigold page at the right and bottom edges.
+- **Interaction:** the button scrolls to the form and focuses its heading, not the first field, so that a mobile keyboard does not open unasked.
+- **Responsive:** the photo moves below the text. The heading and button are visible without scrolling at 375 x 667.
 
-### 3. Product categories
+### 3. What we supply
 
 - **Purpose:** answer "do you sell what I need?"
-- **Content:** three groups, taken from the business description in [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md):
+- **Content:** `h2` "If it sits on a desk, under a desk or next to the printer, ask us." Then four groups:
 
-  | Group | Listed items |
-  |---|---|
-  | Furniture | Desks, task chairs, meeting tables, storage and shelving |
-  | Everyday supplies | Paper, writing tools, filing, desk accessories |
-  | Equipment | Printers, shredders, labelers, whiteboards |
+  | Group | Line | Listed items | Layout |
+  |---|---|---|---|
+  | Paper and writing | "The things people borrow and never bring back." | Paper, notebooks, pens and pencils, envelopes | Tall photo, list below |
+  | Desk and filing | "For the desk that has everything except a stapler." | Staplers and tape, clips and pins, files and folders, desk organizers | Words first, photo below, filling the height of the group beside it |
+  | Furniture | "Somewhere to sit, somewhere to work, somewhere to put it all." | Desks, task chairs, meeting tables, storage and shelving | Two photos across the whole window |
+  | Equipment | "The machines everyone needs and nobody admits to jamming." | Printers, shredders, labelers, whiteboards | Photo running off the right edge |
 
-  Below them: "Not sure what to list? Describe the space or the team, and we'll work from that." with a link to the form.
-- **Layout:** `h2` "What we supply". Three columns, each with an icon panel, a heading and a plain list. Separated by space, not boxed cards.
-- **Hierarchy:** group names must be scannable without reading the items.
-- **Components:** `ProductCategories`, with one content array and one small item component in the same file.
+  Below: "Photos show the kind of thing we supply, not specific models." and "Not sure what it's called? Describe it and we'll work it out." with a link to the form.
 - **Interaction:** none on the groups. They are not links and must not look clickable, because no product pages exist.
-- **Responsive:** one column on mobile, with a 96 px square icon panel beside the text. Three columns from 768 px.
 
 These groups describe products. They are **not** the inquiry categories (`bulk-order`, `office-setup` and so on), which describe the type of inquiry. The two lists must not be mixed.
 
 ### 4. Why Northstar
 
 - **Purpose:** give a buyer reasons that fit a wholesale supplier.
-- **Content:** three short statements, limited to things the project supports:
-  1. **"One supplier for the whole office."** Furniture, supplies and equipment in a single request.
-  2. **"Built for business orders."** From one team's chairs to a complete office, or a regular supply arrangement.
-  3. **"A person prepares your quote."** The sales team reviews the details before replying.
-- **Layout:** heading in 4 columns on the left, statements stacked in 8 columns on the right with a line between them. This deliberately avoids another row of three.
-- **Hierarchy:** statement headings carry the message and the text supports them.
-- **Components:** `WhyNorthstar`.
-- **Interaction:** none.
-- **Responsive:** the heading moves above the statements below 1024 px.
+- **Content:** `h2` "Ordering for an office shouldn't take five websites." Three statements, limited to things the project supports: "Put it all on one list.", "Buy for the whole team.", "Talk to a person."
+- **Layout:** type only. Each statement steps further to the right between ruled lines.
 
 ### 5. How it works
 
-- **Purpose:** remove doubt about what happens after sending the form.
-- **Content:** an ordered list.
-  1. **Send your request.** Tell us what you need, and add budget and timing if you know them.
-  2. **We review it.** The request goes to our sales team with the details you gave.
-  3. **We follow up.** Someone from sales contacts you by email or phone.
-- **Layout:** three numbered columns joined by a thin line. The numbers are real information here, because this is a sequence.
-- **Components:** `HowItWorks`.
-- **Interaction:** none.
-- **Responsive:** a vertical list with the line on the left below 768 px.
+- **Purpose:** remove doubt about what happens after sending the form, and show what a useful request looks like.
+- **Content:** `h2` "Three steps, and you only do the first." An ordered list: "Send the list.", "We work out the quote.", "We get back to you." Beside it, a slip labeled "An example request", with notes marking what, how many, when and budget.
+- **Layout:** the slip sits beside the list from 1024 px and below it on smaller screens.
 
 The page does not explain AI classification, but the form's privacy note says that software helps sort requests.
 
 ### 6. Request a quote
 
 - **Purpose:** collect a complete inquiry with little effort. This is the reason the page exists.
-- **Layout:** from 1024 px, an introduction in 4 columns and the form in 8. The form is a white panel with a `line` border. On mobile the border goes, and the form uses the full width.
-- **Introduction:** `h2` "Request a quote"; "The more you tell us about quantities and timing, the easier it is to prepare a useful quote."
-- **Components:** `LeadForm`, `FormField`, `SubmitResult`.
+- **Content:** `h2` "Tell us what you need."; "Five answers are required. The rest is optional, but it helps us get the quote right."; a photo of a legal pad.
+- **Layout:** from 1024 px, the introduction in 4 columns stays in view beside the form in 8.
 - The complete behavior is specified under [Quote form](#quote-form).
 
 ### 7. Contact and footer
@@ -116,13 +92,11 @@ The page does not explain AI classification, but the form's privacy note says th
 - **Purpose:** offer another way to get in touch, and be honest about the project.
 - **Content:**
   - `h2` "Contact"
-  - Email `sales@northstar.example.com` and phone `(555) 010-0142`. The domain and number are reserved for examples and reach nobody, so they are shown as **plain text**, not `mailto:` or `tel:` links that would fail.
+  - Email `sales@northstar.example.com` and phone `(555) 010-0142`. The domain and number are reserved for examples and reach nobody, so they are shown as **plain text**, not links that would fail.
   - Repeat of the section links
-  - Demonstration notice: "Northstar Office Supply is a fictional business, created for a portfolio project. Please do not enter real personal information."
-  - While the dashboard uses sample data, the notice also has a link: "View the RevFlow dashboard demo". It is removed when the dashboard shows CRM data.
-- **Layout:** three columns (wordmark, contact, links) with the notice across the full width below.
-- **Components:** `SiteFooter`.
-- **Responsive:** one column on mobile.
+  - "Northstar Office Supply is a fictional business, created for a portfolio project. Please do not enter real personal information."
+  - While the dashboard uses sample data, a link: "View the RevFlow dashboard demo".
+  - The name "Northstar" across the full page width
 
 ## Quote form
 
@@ -137,7 +111,7 @@ The brief proposed seven fields. Checked against the data model:
 | Company name | `companyName` | Matches. |
 | Phone number | `phone`, optional | Matches. |
 | Inquiry category | `customer_inquiry_category`, optional | Decided by the owner (D1). It is stored separately from the AI's `ai_inquiry_category`, is never overwritten by it, and earns no points. |
-| Estimated order value | `budgetRange`, optional, labeled "Estimated order value" | Scoring uses fixed ranges, so this is a list of ranges, not a number. |
+| Estimated order value | `budgetRange`, optional, labeled "Rough budget" | Scoring uses fixed ranges, so this is a list of ranges, not a number. |
 | Inquiry details | `message` | Matches. |
 
 **Two fields the brief left out are kept:** `companySize` and `timeline`. They are in the business rules and carry 30 of the 100 scoring points. Without them the highest possible score is exactly 70, so a lead would reach High priority only with the top value in every other factor.
@@ -148,25 +122,25 @@ The decisions are recorded in [FRONTEND_IMPLEMENTATION_PLAN.md](FRONTEND_IMPLEME
 
 The message comes first because it is what the visitor came to say, and it is the most valuable input to the workflow.
 
-**Group 1: "What do you need?"**
+**Group 1: "Your order"**
 
 | Field | Label | Input | Required | Placeholder | Help text |
 |---|---|---|---|---|---|
-| `message` | Inquiry details | `textarea`, 6 rows, grows | Yes | None | "List items and quantities if you have them. For example: 25 desks and chairs for a new office." Counter from 1,800 characters: "1,850 of 2,000". |
-| `customer_inquiry_category` | Type of inquiry (optional) | `select` | No | First option "Select a type" | None |
-| `budgetRange` | Estimated order value (optional) | `select` | No | First option "Select a range" | "In US dollars. A rough range is fine." |
+| `message` | What should we quote for? | `textarea`, 6 rows, grows | Yes | None | "List items and quantities if you have them. For example: 25 desks and chairs for a new office." Counter from 1,800 characters: "1,850 of 2,000". |
+| `customer_inquiry_category` | What kind of request is it? (optional) | `select` | No | First option "Select a type" | None |
+| `budgetRange` | Rough budget (optional) | `select` | No | First option "Select a range" | "In US dollars. A guess is fine." |
 | `timeline` | When do you need it? (optional) | `select` | No | First option "Select a timeframe" | None |
 
-**Group 2: "Who should we contact?"**
+**Group 2: "Your details"**
 
 | Field | Label | Input | Required | Placeholder | Help text |
 |---|---|---|---|---|---|
 | `firstName` | First name | `text`, `autocomplete="given-name"` | Yes | None | None |
 | `lastName` | Last name | `text`, `autocomplete="family-name"` | Yes | None | None |
-| `email` | Work email | `email`, `autocomplete="email"` | Yes | `name@company.com` | "We'll use this to reply." |
-| `phone` | Phone (optional) | `tel`, `autocomplete="tel"` | No | None | None |
-| `companyName` | Company name | `text`, `autocomplete="organization"` | Yes | None | None |
-| `companySize` | Company size (optional) | `select` | No | First option "Select a size" | None |
+| `email` | Work email | `email`, `autocomplete="email"` | Yes | `name@company.com` | "We'll reply here." |
+| `phone` | Phone (optional) | `tel`, `autocomplete="tel"` | No | None | "Only if you'd rather we call." |
+| `companyName` | Company or organization | `text`, `autocomplete="organization"` | Yes | None | None |
+| `companySize` | How many people work there? (optional) | `select` | No | First option "Select a size" | None |
 
 Option labels:
 
@@ -179,7 +153,13 @@ Option labels:
 
 Native `select` elements are used: they work with every keyboard, screen reader and phone without extra code.
 
-**Layout:** two columns from 640 px for name, email with phone, company with size, and value with timing. The message and the type of inquiry are always full width. One column below 640 px, in the same order.
+**Layout:** an order sheet. A navy title strip reads "Quote request", and each question is a ruled row.
+
+| Width | Rows |
+|---|---|
+| Under 640 px | One column, label above the control |
+| 640 to 1023 px | Label above the control. Short fields share a row: budget with timing, first with last name, email with phone, company with size |
+| From 1024 px | Label and help text at left, control at right, one field per row |
 
 ### Validation and error text
 
@@ -207,17 +187,17 @@ Above the button: "We use these details to respond to your request. Software hel
 ### Submission
 
 1. The visitor presses "Send request" or Enter in a single-line field.
-2. If fields are invalid: errors appear, focus moves to the first invalid field, and nothing is sent.
+2. If fields are invalid: errors appear, focus moves to the first invalid field, and nothing is sent. With more than one, a line by the button says how many, for example "3 answers need another look."
 3. If valid, the form sends the payload with a `submissionId`. The transport is specified in [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md).
 
 | State | What the visitor sees |
 |---|---|
 | **Idle** | Button "Send request" |
 | **Sending** | Button "Sending request..." with a spinner. It ignores further presses. Text fields are read-only, and selects, which have no read-only state, are disabled but keep full-contrast text. The values are captured before this happens, so none are lost. After 5 seconds: "Still sending. Please keep this page open." |
-| **Success** | The form is replaced by a panel. Heading "We've received your request", which takes focus. "Thanks, Ana. Our sales team will review it and contact you at ana@example.com." Button "Send another request". |
+| **Success** | The form is replaced by a panel. Heading "Got it, Ana.", which takes focus. "Your request is saved. Our sales team will read it and reply to ana@example.com." This is true only because n8n stores the request before it answers (decision D10). Button "Send another request". |
 | **Field errors from the server (400)** | Shown on the matching fields exactly like local errors, with focus on the first. An error for an unknown field appears in the form message. |
 | **Server error, timeout or offline** | A message above the button, announced to screen readers: "We couldn't confirm that your request was sent. Your details are still here. Please try again." Button "Try again". |
-| **Sample mode** (no webhook connected) | A permanent notice above the form: "Demo: this form is not connected yet. Nothing you enter is sent." The success panel has the heading "Demo complete." and the text "Your request passed validation, but nothing was sent.", because "We've received your request" would be untrue. |
+| **Sample mode** (no webhook connected) | A permanent notice above the form: "Demo: this form is not connected yet. Nothing you enter is sent." The success panel has the heading "Demo complete." and the text "Your request passed validation, but nothing was sent.", because "Your request is saved" would be untrue. |
 
 The wording is "couldn't confirm", not "failed", because after a timeout the request may have arrived.
 
@@ -239,7 +219,7 @@ The form reduces duplicates. n8n is what guarantees them. A duplicate gets the n
 **Known limits of the fourth case**, if the first attempt did arrive:
 
 - The message was changed: sales may see two similar inquiries. That is better than losing the correction.
-- Only another field was changed, such as the phone number: n8n's rule for the same email and message still treats it as a duplicate, and the edit is lost. The browser cannot fix this. It is decision D9, for Phase 3.
+- Only another field was changed, such as the phone number: n8n's rule for the same email and message still treats it as a duplicate. n8n keeps the resent details for the CRM step (decision D9).
 
 ### Form accessibility
 
@@ -252,7 +232,7 @@ The form reduces duplicates. n8n is what guarantees them. A duplicate gets the n
 
 ## Page metadata
 
-Title: "Northstar Office Supply | Furniture, supplies and equipment for business". The page has a description, `lang="en"`, a favicon from the star mark, and `noindex`, because a fictional business should not appear in search results.
+The page has a title, a description, `lang="en"`, a favicon from the star mark, and `noindex`, because a fictional business should not appear in search results.
 
 ## Data needed
 

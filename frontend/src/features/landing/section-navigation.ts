@@ -1,6 +1,6 @@
 /**
  * Scrolls to a section and moves keyboard focus to its heading, so that the next
- * Tab continues from there. CSS scroll-margin keeps it clear of the sticky header.
+ * Tab continues from there. scroll-padding in index.css keeps it clear of the sticky header.
  */
 export function goToSection(id: string, behavior: ScrollBehavior = 'auto') {
   const section = document.getElementById(id)
@@ -11,7 +11,7 @@ export function goToSection(id: string, behavior: ScrollBehavior = 'auto') {
 }
 
 export const sectionLinks = [
-  { id: 'products', label: 'Products' },
+  { id: 'products', label: 'What we supply' },
   { id: 'why-northstar', label: 'Why Northstar' },
   { id: 'how-it-works', label: 'How it works' },
   { id: 'contact', label: 'Contact' },

@@ -1,6 +1,6 @@
 # Architecture
 
-This is the intended design. So far only the frontend (with sample data) and the n8n container configuration are being built.
+This is the intended design. Built so far: the frontend, and lead intake in n8n up to the duplicate check. Everything from AI classification on is planned.
 
 ## Runtime flow
 
@@ -37,9 +37,11 @@ Locally, the browser and n8n communicate over plain HTTP on `localhost`.
 
 **The LLM classifies, and rules score.** Reading free text is what a language model is good at. A score needs to be repeatable and explainable: the same lead must always score the same, and a sales manager must be able to see why. Rules give both.
 
-**HubSpot as the system of record.** A separate database would hold a second copy of each lead and create a syncing problem. If deduplication needs a small store for submission keys, n8n's built-in Data Tables are the first option to evaluate.
+**HubSpot as the system of record.** A separate database would hold a second copy of each lead and create a syncing problem. The exception is the time before a lead reaches HubSpot, when n8n's Data Table holds it.
 
-**CRM write before notifications.** If the workflow stops after the HubSpot write, the lead is already safe, and a Slack message never links to a record that does not exist. A failure during or before that write is the subject of open [decision D10](FRONTEND_IMPLEMENTATION_PLAN.md#needed-later).
+**Save first, answer second (decision D10).** n8n stores the whole request in a Data Table before it tells the customer that it arrived. All later work runs from that row, can fail, and is retried. The alternatives were worse. Answering after HubSpot would make the customer wait on every service and fail when one is down. Relying on n8n's execution history would depend on a log that is pruned. A queue or a separate database would be one more service to run, for a volume that does not need it. The limits: Data Tables have no unique constraint, so duplicates are found by comparing saved rows instead of by a database rule, and the data is only as safe as the Docker volume, so backups matter.
+
+**CRM write before notifications.** If the workflow stops after the HubSpot write, the lead is already safe, and a Slack message never links to a record that does not exist. A failure before that write is covered by the saved submission.
 
 **Validation in two places.** The form gives quick feedback. n8n enforces the rules, because anyone can call a webhook without using the form.
 
@@ -63,9 +65,8 @@ RevFlow must work with Claude Code closed.
 |---|---|---|
 | How the dashboard gets its data | Phase 1 (contract, [done](FRONTEND_ARCHITECTURE.md)), Phase 4 (real data) | It cannot call HubSpot directly without exposing a key. A read-only n8n webhook is the likely option. |
 | How the dashboard is protected | Before it shows CRM data | "Internal" is not a control. Any webhook that returns leads needs authentication, and a secret in frontend code is not one. |
-| Where submission keys are stored | Phase 3 | Candidates: a HubSpot custom property, or an n8n Data Table |
-| Whether the form waits for the whole workflow | Phase 3 | Replying once the lead is validated keeps the form fast, but later failures then need another way to surface |
 | Which HubSpot objects are written | Phase 4 | Contact for certain; when a deal is created is a business rule |
+| How long submissions stay in the Data Table | Phase 7 | They contain personal data; HubSpot holds the lead once Phase 4 exists |
 | Structure of the scoring step | Phase 6 | Built-in nodes or one Code node, whichever is easier to read and test |
 
 ## Local infrastructure

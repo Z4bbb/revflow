@@ -1,0 +1,487 @@
+{
+  "id": "revflowIntake01",
+  "name": "RevFlow - Lead Intake",
+  "nodes": [
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000004",
+      "name": "Note 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ],
+      "parameters": {
+        "content": "**Save first, answer second.** The visitor sees \"saved\" only after the full request is in the lead_submissions table. Everything later (duplicate check, and from Phase 4 on the CRM) runs from that record, so it can fail and be retried without losing the lead.",
+        "width": 620,
+        "height": 200
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000005",
+      "name": "Receive quote request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-intake",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "http://localhost:5173,http://127.0.0.1:5173"
+        }
+      },
+      "webhookId": "7e5f0000-0000-4000-8000-0000000000aa"
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000006",
+      "name": "Validate and normalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        60
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Limits come from docs/BUSINESS_RULES.md. The wording matches the form, and a frontend test\n// (intake-parity.test.ts) fails if the two sets of rules drift apart.\nconst request = $input.first().json\nconst received = request.body\nconst body = received !== null && typeof received === 'object' && !Array.isArray(received) ? received : {}\nconst errors = []\n\n// Another website can post a plain form here without asking first. JSON makes the browser ask n8n\n// for permission, and n8n gives it only to the allowed origins.\nif (!/^application\\/json\\b/i.test(request.headers?.['content-type'] ?? '')) {\n  return [{ json: { valid: false, errors: [{ field: 'request', message: 'Send this request as JSON.' }] } }]\n}\n\n// A value of the wrong type counts as missing. Fields not listed here are ignored, never stored.\nconst text = (field) => (typeof body[field] === 'string' ? body[field].trim() : '')\nconst fail = (field, message) => errors.push({ field, message })\n\nfunction required(field, empty, max) {\n  const value = text(field)\n  if (value === '') fail(field, empty)\n  else if (value.length > max) fail(field, `Use ${max} characters or fewer.`)\n  return value\n}\n\nfunction choice(field, allowed) {\n  const value = body[field] ?? null\n  if (value === null || value === '') return null\n  if (!allowed.includes(value)) fail(field, 'Choose one of the listed options.')\n  return value\n}\n\nconst submissionId = text('submissionId').toLowerCase()\nif (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(submissionId)) {\n  fail('submissionId', 'This request has no valid ID. Reload the page and try again.')\n}\n\nconst message = text('message')\nif (message === '') fail('message', 'Tell us what you need.')\nelse if (message.length < 20) fail('message', 'Add a little more detail, at least 20 characters.')\nelse if (message.length > 2000) fail('message', 'Shorten this to 2,000 characters or fewer.')\n\nconst email = text('email')\nif (email === '') fail('email', 'Enter your work email.')\nelse if (!/^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$/.test(email)) {\n  fail('email', 'Enter an email address like name@company.com.')\n} else if (email.length > 254) fail('email', 'Use 254 characters or fewer.')\n\n// A phone of the wrong type is an error, not a missing value, because it was given.\nconst phone = body.phone === undefined || body.phone === null ? null : text('phone') || (body.phone === '' || typeof body.phone === 'string' ? null : 'invalid')\nif (phone !== null && !/^[0-9 +\\-()]{7,20}$/.test(phone)) {\n  fail('phone', 'Enter 7 to 20 characters, using only digits, spaces and + - ( ).')\n}\n\nconst lead = {\n  submissionId,\n  source: 'website-form',\n  firstName: required('firstName', 'Enter your first name.', 80),\n  lastName: required('lastName', 'Enter your last name.', 80),\n  email,\n  emailNormalized: email.toLowerCase(),\n  phone,\n  companyName: required('companyName', 'Enter your company name.', 120),\n  companySize: choice('companySize', ['1-10', '11-50', '51-200', '201+']),\n  message,\n  budgetRange: choice('budgetRange', ['under-1000', '1000-4999', '5000-19999', '20000-plus']),\n  timeline: choice('timeline', ['within-30-days', '1-3-months', 'over-3-months', 'not-sure']),\n  customer_inquiry_category: choice('customer_inquiry_category', [\n    'bulk-order', 'office-setup', 'recurring-supply', 'product-question', 'support', 'other',\n  ]),\n  // Set here, not by the browser, whose clock cannot be trusted.\n  submittedAt: new Date().toISOString(),\n}\n\nreturn [{ json: errors.length > 0 ? { valid: false, errors } : { valid: true, lead } }]\n"
+      },
+      "notes": "Why Code: one set of field rules that returns every failing field at once, and that the automated tests run directly."
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000007",
+      "name": "Is it valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        480,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "7e5f0000-0000-4000-8000-000000000960",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000008",
+      "name": "Reject with field errors",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        740,
+        220
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { errors: $json.errors } }}",
+        "options": {
+          "responseCode": 400
+        }
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000009",
+      "name": "Save submission",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        740,
+        -20
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "lead_submissions"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "submissionId": "={{ $json.lead.submissionId }}",
+            "source": "={{ $json.lead.source }}",
+            "firstName": "={{ $json.lead.firstName }}",
+            "lastName": "={{ $json.lead.lastName }}",
+            "email": "={{ $json.lead.email }}",
+            "phone": "={{ $json.lead.phone }}",
+            "companyName": "={{ $json.lead.companyName }}",
+            "companySize": "={{ $json.lead.companySize }}",
+            "message": "={{ $json.lead.message }}",
+            "budgetRange": "={{ $json.lead.budgetRange }}",
+            "timeline": "={{ $json.lead.timeline }}",
+            "customer_inquiry_category": "={{ $json.lead.customer_inquiry_category }}",
+            "emailNormalized": "={{ $json.lead.emailNormalized }}",
+            "submittedAt": "={{ $json.lead.submittedAt }}",
+            "status": "received",
+            "attempts": "={{ 0 }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "submissionId",
+              "displayName": "submissionId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "firstName",
+              "displayName": "firstName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lastName",
+              "displayName": "lastName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "companyName",
+              "displayName": "companyName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "companySize",
+              "displayName": "companySize",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "budgetRange",
+              "displayName": "budgetRange",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "timeline",
+              "displayName": "timeline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_inquiry_category",
+              "displayName": "customer_inquiry_category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "emailNormalized",
+              "displayName": "emailNormalized",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "submittedAt",
+              "displayName": "submittedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "attempts",
+              "displayName": "attempts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000010",
+      "name": "Confirm it is saved",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1000,
+        -100
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { submissionId: $json.submissionId } }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000011",
+      "name": "Start processing",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1240,
+        -100
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "revflowProcess02"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "rowId": "={{ $json.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "rowId",
+              "displayName": "rowId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "onError": "continueRegularOutput",
+      "notes": "If this cannot start, the record stays \"received\" and the recovery workflow picks it up."
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000012",
+      "name": "Say it was not saved",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1000,
+        80
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: \"not-saved\" } }}",
+        "options": {
+          "responseCode": 503
+        }
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000013",
+      "name": "Record the storage failure",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1240,
+        80
+      ],
+      "parameters": {
+        "errorType": "errorMessage",
+        "errorMessage": "A valid submission could not be saved. The visitor was asked to try again."
+      }
+    }
+  ],
+  "connections": {
+    "Receive quote request": {
+      "main": [
+        [
+          {
+            "node": "Validate and normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate and normalize": {
+      "main": [
+        [
+          {
+            "node": "Is it valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it valid?": {
+      "main": [
+        [
+          {
+            "node": "Save submission",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject with field errors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save submission": {
+      "main": [
+        [
+          {
+            "node": "Confirm it is saved",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Say it was not saved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm it is saved": {
+      "main": [
+        [
+          {
+            "node": "Start processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Say it was not saved": {
+      "main": [
+        [
+          {
+            "node": "Record the storage failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Manila",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": true,
+    "executionTimeout": 60,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "active": false,
+  "pinData": {},
+  "tags": []
+}

@@ -1,6 +1,22 @@
 # Test plan
 
-This describes the evaluation planned for Phase 8. **No test has been run and no result exists yet.** The dataset is created in that phase.
+This describes the evaluation planned for Phase 8. **None of it has been run.** The dataset is created in that phase.
+
+## Intake tests (Phase 3)
+
+Automated, separate from the evaluation, and run with synthetic data. Commands: [workflows/README.md](../workflows/README.md#tests).
+
+| Suite | Covers | Result, 2026-12-23 |
+|---|---|---|
+| `tests/workflows/code-nodes.test.mjs` | Duplicate rules, recovery timing, and that exports hold no pinned data, credentials or outside service | 11 of 11 |
+| `tests/workflows/intake.integration.mjs` | A real n8n 3.6.8: stored fields, 400 errors, duplicates, ten copies at once, recovery, three failed attempts, storage failure, CORS, posts from another site, and killing n8n right after the answer | 16 of 16 |
+| `intake-parity.test.ts`, in the frontend | The form and n8n apply the same field rules | 41 of 41 |
+
+Faults found and fixed on the way: two recovery runs could claim the same record one after the other; a resend was ignored if the original was still being retried and failed later; and another website could post a plain form.
+
+The integration suite changes its copies of the workflows: a company named `FAIL` makes the duplicate check fail, one named `SLOW` makes runs overlap, each claim is counted, and recovery starts from a webhook instead of its timer. The real timer was checked once by hand: it picked up a waiting record within 5 minutes.
+
+Not tested: the 1 and 4 minute run limits, the 7-day clean-up of failed runs, recovery with a large backlog, and a full disk.
 
 ## Dataset: 30 fictional leads
 

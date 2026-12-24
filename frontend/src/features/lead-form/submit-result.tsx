@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Button } from '../../components/button'
 import type { LeadIntakePayload } from '../../schemas/lead-intake'
+import { OrderSheet } from './order-sheet'
 
 type SubmitResultProps = { sent: LeadIntakePayload; isSample: boolean; onRestart: () => void }
 
@@ -10,22 +11,25 @@ export function SubmitResult({ sent, isSample, onRestart }: SubmitResultProps) {
   useEffect(() => heading.current?.focus(), [])
 
   return (
-    <div className="rounded-control border border-line bg-paper p-6 md:p-8">
-      <h3
-        ref={heading}
-        tabIndex={-1}
-        className="scroll-mt-24 font-heading text-section font-semibold text-navy focus:outline-none"
-      >
-        {isSample ? 'Demo complete.' : "We've received your request"}
-      </h3>
-      <p className="mt-3 mb-6 max-w-prose text-body break-words">
-        {isSample
-          ? 'Your request passed validation, but nothing was sent.'
-          : `Thanks, ${sent.firstName}. Our sales team will review it and contact you at ${sent.email}.`}
-      </p>
-      <Button variant="secondary" size="public" onClick={onRestart}>
-        Send another request
-      </Button>
-    </div>
+    <OrderSheet>
+      <div className="px-5 py-12 sm:px-8 lg:py-16">
+        {/* The one moment of motion: the stamp lands. */}
+        <h3
+          ref={heading}
+          tabIndex={-1}
+          className="display display-entry inline-block max-w-full -rotate-2 border-4 border-navy px-4 py-3 text-navy focus:outline-none motion-safe:animate-stamp"
+        >
+          {isSample ? 'Demo complete.' : `Got it, ${sent.firstName}.`}
+        </h3>
+        <p className="mt-6 mb-8 max-w-prose text-group break-words">
+          {isSample
+            ? 'Your request passed validation, but nothing was sent.'
+            : `Your request is saved. Our sales team will read it and reply to ${sent.email}.`}
+        </p>
+        <Button variant="secondary" size="public" onClick={onRestart}>
+          Send another request
+        </Button>
+      </div>
+    </OrderSheet>
   )
 }

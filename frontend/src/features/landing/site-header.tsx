@@ -32,58 +32,60 @@ export function SiteHeader() {
   }, [open])
 
   return (
-    <header className="sticky top-0 z-10 border-b border-line bg-white">
-      <div className={`${container} flex h-15 items-center justify-between gap-2 md:h-18`}>
-        <Link to="#top" onClick={close} className="flex min-h-11 min-w-11 items-center">
-          <Wordmark compact />
+    // No border: at the top of the page the header and the hero are one sheet of marigold.
+    <header className="relative top-0 z-20 bg-marigold text-navy [@media(min-height:30rem)]:sticky">
+      <div className={`${container} flex min-h-16 flex-wrap items-center gap-2 py-2 lg:min-h-20`}>
+        <Link to="#top" onClick={close} className="mr-auto flex min-h-11 items-center">
+          <Wordmark />
         </Link>
-        <nav aria-label="Main" className="hidden md:block">
-          <ul className="flex gap-4 lg:gap-8">
+        <nav aria-label="Main" className="mr-8 hidden lg:block">
+          <ul className="flex gap-8">
             {sectionLinks.map(({ id, label }) => (
               <li key={id}>
-                <Link to={`#${id}`} className="block py-3 text-field hover:underline">
+                <Link
+                  to={`#${id}`}
+                  className="block py-3 text-field font-semibold underline-offset-4 hover:underline"
+                >
                   {label}
                 </Link>
               </li>
             ))}
           </ul>
         </nav>
-        <div className="flex items-center gap-2">
-          <Link
-            to="#request-a-quote"
-            onClick={close}
-            className={`${buttonClasses('marigold', 'public')} whitespace-nowrap max-md:min-h-11 max-md:px-3 max-md:text-meta`}
-          >
-            Request a quote
-          </Link>
-          <button
-            ref={menuButton}
-            type="button"
-            aria-expanded={open}
-            aria-controls="site-menu"
-            onClick={() => setOpen(!open)}
-            className="inline-flex min-h-11 items-center gap-1 rounded-control border border-control px-2 text-meta font-semibold md:hidden"
-          >
-            {open ? (
-              <X aria-hidden="true" size={16} strokeWidth={1.75} />
-            ) : (
-              <Menu aria-hidden="true" size={16} strokeWidth={1.75} />
-            )}
-            Menu
-          </button>
-        </div>
+        <Link
+          to="#request-a-quote"
+          onClick={close}
+          className={`${buttonClasses('navy', 'public')} whitespace-nowrap max-sm:min-h-11 max-sm:px-3 max-sm:text-meta`}
+        >
+          Get a quote
+        </Link>
+        <button
+          ref={menuButton}
+          type="button"
+          aria-expanded={open}
+          aria-controls="site-menu"
+          onClick={() => setOpen(!open)}
+          className="inline-flex min-h-11 items-center gap-1 rounded-control border border-navy px-2 text-meta font-semibold lg:hidden"
+        >
+          {open ? (
+            <X aria-hidden="true" size={16} strokeWidth={2} />
+          ) : (
+            <Menu aria-hidden="true" size={16} strokeWidth={2} />
+          )}
+          Menu
+        </button>
       </div>
       {/* A disclosure, not a modal, so focus is not trapped. */}
       <nav
         id="site-menu"
         aria-label="Menu"
         hidden={!open}
-        className="absolute inset-x-0 top-full border-b border-line bg-white shadow-float transition-opacity duration-[160ms] md:hidden starting:opacity-0"
+        className="absolute inset-x-0 top-full border-b-4 border-navy bg-marigold transition-opacity duration-[160ms] lg:hidden starting:opacity-0"
       >
-        <ul className="px-4 py-2 sm:px-6">
+        <ul className="px-4 pb-3 sm:px-8">
           {sectionLinks.map(({ id, label }) => (
-            <li key={id}>
-              <Link to={`#${id}`} onClick={close} className="block py-3 text-body">
+            <li key={id} className="border-t border-navy/40">
+              <Link to={`#${id}`} onClick={close} className="display block py-3 text-page-lg">
                 {label}
               </Link>
             </li>

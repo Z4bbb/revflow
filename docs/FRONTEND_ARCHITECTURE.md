@@ -2,7 +2,7 @@
 
 How the RevFlow frontend is structured, where its data comes from and what it expects from n8n. Built in Phase 2. The folder list below shows the main files; small helpers beside them are not all listed.
 
-Approved with Phase 1. **Decided** marks what the owner or an existing document settled; **Proposed** marks approved defaults that can still change with a reason. Webhook contracts stay proposed until Phase 3 (intake) and Phase 4 (dashboard) confirm them.
+Approved with Phase 1. **Decided** marks what the owner or an existing document settled; **Proposed** marks approved defaults that can still change with a reason. The intake contract was confirmed in Phase 3. The dashboard contracts stay proposed until Phase 4.
 
 Other documents own the rest:
 
@@ -59,9 +59,10 @@ frontend/
   tsconfig*.json               Strict TypeScript
   package.json
   .env.example                 The two VITE_ variables, empty
-  README.md                    Run instructions, mock triggers, image notes
+  README.md                    Run instructions, mock triggers
   public/
     favicon.svg                Star mark
+    images/                    Photographs; see IMAGE_ATTRIBUTIONS.md
   src/
     main.tsx                   Mounts the app
     app.tsx                    Route table and lazy loading
@@ -97,10 +98,14 @@ frontend/
         product-categories.tsx
         why-northstar.tsx
         how-it-works.tsx
+        quote-section.tsx      Introduction and form
         site-footer.tsx
+        photo.tsx              Responsive image markup
+        wordmark.tsx, layout.ts, section-navigation.ts
       lead-form/
         lead-form.tsx          Fields and layout
         form-field.tsx         Label, help, control, error wiring
+        order-sheet.tsx        White sheet around form and result
         submit-result.tsx      Success panel
         form-schema.ts         Input rules and blank-to-null
         use-lead-submission.ts Pending state, submissionId, retry
@@ -221,7 +226,7 @@ Blank optional values are sent as `null`. Limits follow BUSINESS_RULES.md. The f
 
 ## Webhook contracts
 
-**Proposed**, including the paths.
+The intake request is **built** ([workflows/README.md](../workflows/README.md)). The two dashboard requests are **proposed**.
 
 | Request | Env var | Success |
 |---|---|---|
@@ -238,7 +243,8 @@ Blank optional values are sent as `null`. Limits follow BUSINESS_RULES.md. The f
 | Anything else: other status, unparseable body, network or CORS failure, no reply in 15 s | Server error. The outcome is unknown. |
 
 - The success body carries **no score, category or priority**. They are internal, and the parser drops unknown keys, but n8n must not send them: the browser's network tab shows everything.
-- **Recommended:** n8n responds after validation and the duplicate check, not after the whole workflow. AI and CRM calls can exceed 15 s. The cost is that a later failure is invisible to the customer and must appear in Automation activity, so the run record has to be written before the response, and the submitted data has to stay recoverable ([decision D10](FRONTEND_IMPLEMENTATION_PLAN.md#needed-later)).
+- n8n answers once the full request is saved, and before the duplicate check. A duplicate gets the same answer, so the customer loses nothing by not waiting for it. If the request cannot be saved, n8n answers 503 and the form offers a retry.
+- The parts of the form schema that n8n repeats are compared by `intake-parity.test.ts`, which runs the code in the exported workflow.
 
 ### Dashboard reads
 
@@ -259,7 +265,7 @@ Blank optional values are sent as `null`. Limits follow BUSINESS_RULES.md. The f
 
 `crypto.randomUUID` exists only in secure contexts. `http://localhost` qualifies; opening the dev server from a phone over a LAN address does not, so test mobile widths with browser device emulation.
 
-The new ID does not guarantee the edit survives: the [duplicate rules](BUSINESS_RULES.md#duplicates) also match the same email and message within 24 hours. An edit to another field, such as the phone number, would still be treated as a duplicate. Phase 3 should settle this.
+The new ID does not guarantee the edit survives: the [duplicate rules](BUSINESS_RULES.md#duplicates) also match the same email and message within 24 hours. An edit to another field, such as the phone number, is still a duplicate, but n8n keeps the resent details (decision D9).
 
 ## Mock and real data
 
@@ -279,7 +285,9 @@ n8n's Webhook node offers authentication, including basic, header, JWT and "n8n 
 
 ### CORS
 
-The dev server and n8n are different origins. n8n's documentation describes an "Allowed Origins (CORS)" webhook option, but n8n-MCP's schema for node 2.3 did not list it, so **verify it in Phase 3** and set it to the frontend's origin. The local fallback is Vite's dev proxy: forward `/webhook` to `http://127.0.0.1:5678` and set the variable to a relative path. The proxy exists only in development.
+The dev server and n8n are different origins. The Webhook node's **Allowed Origins (CORS)** option lists `http://localhost:5173` and `http://127.0.0.1:5173`. Verified in Phase 3 with a preflight request and in Chrome. That option alone does not stop another site from posting a plain HTML form, so intake also rejects anything that is not JSON.
+
+Chrome also stops pages that come from the internet from calling a local address. That does not affect a page served from this computer, but a hosted copy of the site could not reach a local n8n.
 
 ## State
 
@@ -423,8 +431,5 @@ Type check, lint, unit tests and build, then manual checks of each screen at mob
 
 | Item | Phase |
 |---|---|
-| Intake path, response timing, CORS option and preflight | 3 |
-| Run record storage, written before the intake response | 3 |
-| Duplicate rules for edited resubmissions and for failed runs, and recovery of submitted data (D9, D10) | 3 |
 | Dashboard authentication, then the two read contracts | 4 |
 | Where each lead field is stored in HubSpot, one record per inquiry | 4 |

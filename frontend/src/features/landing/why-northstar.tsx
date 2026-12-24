@@ -1,32 +1,38 @@
 import { container, sectionHeading, sectionSpacing } from './layout'
 
+// Each statement steps further right from large screens up.
 const reasons = [
   {
-    title: 'One supplier for the whole office.',
-    text: 'Furniture, supplies and equipment in a single request.',
+    title: 'Put it all on one list.',
+    text: "Chairs, printer paper, sticky notes, a whiteboard for the meeting room. Send it together and we’ll quote it together.",
+    place: 'lg:col-start-1',
   },
   {
-    title: 'Built for business orders.',
-    text: "From one team's chairs to a complete office, or a regular supply arrangement.",
+    title: 'Buy for the whole team.',
+    text: "Ask for twenty of something, or the same order every month. Tell us the quantities and we’ll quote for them.",
+    place: 'lg:col-start-3',
   },
   {
-    title: 'A person prepares your quote.',
-    text: 'The sales team reviews the details before replying.',
+    title: 'Talk to a person.',
+    text: "Our sales team reads what you wrote before they reply. If something isn’t clear, they’ll ask.",
+    place: 'lg:col-start-5',
   },
 ]
 
 export function WhyNorthstar() {
   return (
-    <section id="why-northstar" className={sectionSpacing}>
-      <div className={`${container} lg:grid lg:grid-cols-12 lg:gap-8`}>
-        <h2 tabIndex={-1} className={`${sectionHeading} lg:col-span-4`}>
-          Why Northstar
+    <section id="why-northstar" className={`on-dark bg-navy text-white ${sectionSpacing}`}>
+      <div className={container}>
+        <h2 tabIndex={-1} className={`${sectionHeading} max-w-[10em]`}>
+          Ordering for an office shouldn’t take five websites.
         </h2>
-        <ul className="mt-6 divide-y divide-line lg:col-span-8 lg:mt-0">
-          {reasons.map(({ title, text }) => (
-            <li key={title} className="py-6 first:pt-0 last:pb-0">
-              <h3 className="font-heading text-group font-semibold text-navy">{title}</h3>
-              <p className="mt-2 max-w-prose text-body text-slate">{text}</p>
+        <ul className="mt-12 lg:mt-20">
+          {reasons.map(({ title, text, place }) => (
+            <li key={title} className="border-t border-white/30 py-8 lg:grid lg:grid-cols-12 lg:gap-x-8 lg:py-12">
+              <div className={`lg:col-span-8 ${place}`}>
+                <h3 className="display display-entry text-marigold">{title}</h3>
+                <p className="mt-4 max-w-[32rem] text-group">{text}</p>
+              </div>
             </li>
           ))}
         </ul>

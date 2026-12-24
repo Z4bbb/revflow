@@ -4,7 +4,6 @@ const base =
 
 const variants = {
   navy: 'bg-navy text-white hover:bg-navy-dark',
-  marigold: 'bg-marigold text-navy hover:bg-marigold-dark',
   accent: 'bg-accent text-white hover:bg-accent-dark',
   secondary: 'border border-control bg-white text-ink hover:bg-row-hover',
 }

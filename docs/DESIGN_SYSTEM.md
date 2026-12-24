@@ -2,7 +2,7 @@
 
 Two identities on one foundation. **Northstar** is the public supplier brand. **RevFlow** is the internal tool. They share a body font, ink colors, spacing, form controls and focus style, so they feel related. They differ in heading font, accent color and density, so nobody mistakes one for the other.
 
-Approved with Phase 1. Changes start in this file and then move to code. Light mode only: a dark mode doubles the contrast work and nobody has asked for one.
+Approved with Phase 1. The Northstar half was redesigned at the owner's request before Phase 3; the RevFlow half is unchanged. Changes start in this file and then move to code. Light mode only: a dark mode doubles the contrast work and nobody has asked for one.
 
 ## Color
 
@@ -25,11 +25,12 @@ Contrast ratios below were calculated with the WCAG 2 formula. Text needs 4.5:1;
 | Token | HEX | Use | Contrast |
 |---|---|---|---|
 | `navy-dark` | `#0E2338` | Footer, primary button hover | White text 16.0 |
-| `marigold` | `#F4B63F` | Hero call to action, small brand accents | Navy text on it 7.2 |
-| `marigold-dark` | `#E3A32B` | Hover for the above | Navy text on it 6.0 |
-| `paper` | `#F7F5F0` | Alternate section background | |
+| `marigold` | `#F4B63F` | Header and hero background, headings on navy | Navy text on it 7.2 |
+| `marigold-dark` | `#E3A32B` | Thin rules on white. Decorative only | |
+| `kraft` | `#C9B594` | "How it works" background | Navy text on it 6.6 |
+| `paper` | `#F7F5F0` | Quote section background | |
 
-Marigold is a fill only. It is never text or an icon on a light background, where it is unreadable.
+Whole sections are flooded with one flat color. Marigold is never text or an icon on a light background, where it is unreadable. `slate` is not used on marigold or kraft.
 
 ### RevFlow
 
@@ -62,15 +63,16 @@ A label is always present. Color is never the only signal.
 
 | Role | Northstar | RevFlow |
 |---|---|---|
-| Headings | Archivo, 600 and 700 | Source Sans 3, 600 |
+| Headings | Archivo, 800, at 75% width | Source Sans 3, 600 |
 | Body, controls, tables | Source Sans 3, 400 and 600 | Source Sans 3, 400 and 600 |
 
-Archivo is a sturdy grotesque that suits a supplier. Source Sans 3 stays readable at table sizes and has tabular figures. Both are open source and served from our own bundle, so no visitor data goes to a font provider. Fallback: `system-ui, sans-serif`. Use `font-display: swap`.
+Archivo is a sturdy grotesque that suits a supplier. Its variable font has a width axis, so one file gives both the condensed headlines and the wide wordmark. It is about 90 KB for Latin, against 35 KB without that axis. Source Sans 3 stays readable at table sizes and has tabular figures. Both are open source and served from our own bundle, so no visitor data goes to a font provider. Fallback: `system-ui, sans-serif`. Use `font-display: swap`.
 
 | Style | Mobile | From 1024 px | Line height |
 |---|---|---|---|
-| Hero heading | 36 px | 52 px | 1.1 |
-| Section heading | 26 px | 34 px | 1.2 |
+| Hero heading | 52 px | up to 112 px | 0.95 |
+| Section heading | 40 px | up to 72 px | 0.95 |
+| Product group heading | 32 px | up to 52 px | 0.95 |
 | Dashboard page title | 22 px | 24 px | 1.25 |
 | Card or group heading | 18 px | 18 px | 1.35 |
 | Metric number | 28 px | 32 px | 1.1 |
@@ -84,7 +86,7 @@ Archivo is a sturdy grotesque that suits a supplier. Source Sans 3 stays readabl
 - Numbers in tables use tabular figures and align right.
 - Sentence case everywhere. No all-caps labels.
 
-Sizes are written in `rem` in code, so browser text scaling works.
+Sizes are written in `rem` in code, so browser text scaling works. The three large public sizes also grow with the window and have a ceiling in `vw`, so that a long word still fits a 320 px screen when the browser font size is doubled. They live in `.display` classes in `index.css`.
 
 ## Spacing and layout
 
@@ -92,10 +94,11 @@ Tailwind's default 4 px scale. Use 4, 8, 12, 16, 24, 32, 48, 64 and 96.
 
 | Item | Value |
 |---|---|
-| Public content width | 1120 px maximum |
-| Public section padding | 56 px mobile, 88 px desktop, top and bottom |
+| Public content width | 1280 px maximum, including side padding |
+| Public section padding | 64 px mobile, 112 px desktop, top and bottom |
 | Dashboard content width | 1360 px maximum |
-| Page side padding | 16 px mobile, 24 px tablet, 32 px desktop |
+| Page side padding, public | 16 px mobile, 32 px tablet, 48 px desktop |
+| Page side padding, dashboard | 16 px mobile, 24 px tablet, 32 px desktop |
 | Card padding | 16 px mobile, 20 px desktop |
 | Table row height | 48 px |
 | Touch target | At least 44 px high on public pages and on touch layouts |
@@ -104,9 +107,10 @@ Breakpoints are Tailwind defaults: `sm` 640, `md` 768, `lg` 1024, `xl` 1280.
 
 ## Shape
 
-- Corners: 4 px for controls, badges and cards. Nothing is pill-shaped or more rounded than that.
-- Borders separate things. Cards are white with a 1 px `line` border and no shadow.
-- One shadow exists, for elements that float over content (the mobile menu): `0 8px 24px rgb(14 35 56 / 0.16)`.
+- Corners: 4 px for controls, badges and cards. Photos, color floods and the order sheet have square corners. Nothing is pill-shaped.
+- On the public site, lists are ruled like a printed catalogue: a 3 px navy line on top, 1 px lines between items. There are no cards.
+- In the dashboard, borders separate things. Cards are white with a 1 px `line` border and no shadow.
+- No shadows.
 - No gradients, glows, glass effects or background blobs.
 
 ## Controls
@@ -115,11 +119,10 @@ Breakpoints are Tailwind defaults: `sm` 640, `md` 768, `lg` 1024, `xl` 1280.
 
 | Variant | Look | Use |
 |---|---|---|
-| Primary (Northstar) | `navy`, white text; hover `navy-dark` | Submit the form |
-| Accent (Northstar) | `marigold`, navy text; hover `marigold-dark` | Hero and navigation "Request a quote" |
+| Primary (Northstar) | `navy`, white text; hover `navy-dark` | Header, hero and form submit |
 | Primary (RevFlow) | `accent`, white text; hover `accent-dark` | Main action on a screen, if any |
 | Secondary | White, `control` border, `ink` text | Refresh, clear filters, try again |
-| Text | `link` color, underlined on hover | Low-emphasis actions |
+| Text | Dashboard: `link` color, underlined on hover. Public: `navy`, always underlined | Low-emphasis actions |
 
 - Height 48 px public, 40 px dashboard (44 px on touch layouts). Weight 600. Horizontal padding 20 px and 14 px.
 - Pending: the label changes ("Sending request..."), a spinner appears, and the width does not jump.
@@ -140,7 +143,7 @@ Optional fields say "(optional)" in the label. Required fields carry no asterisk
 
 ### Focus
 
-3 px solid `link` outline with a 2 px offset, shown with `:focus-visible`. On navy backgrounds the outline is white. Never removed.
+3 px solid `link` outline with a 2 px offset, shown with `:focus-visible`. On navy backgrounds the outline is white. On the rest of the public page it is navy, because `link` blue is too faint on marigold and kraft. Never removed from a control. Headings that receive focus from a script show no ring, because they are not controls.
 
 ### Badge
 
@@ -164,28 +167,26 @@ Lucide, 1.75 px stroke, 20 px (16 px inside badges). Use only where they speed u
 
 ## Logos
 
-- **Northstar:** wordmark in Archivo 700, "Northstar" in navy with "Office Supply" smaller below it. The mark is a four-point compass star built from two flat triangles per point, in marigold on a navy square. One flat SVG, readable at 24 px, reversed on navy for the footer.
+- **Northstar:** the word "Northstar" in Archivo 800 at 118% width, navy in the header and marigold at full page width in the footer. The compass star is used only as the favicon.
 - **RevFlow:** plain wordmark in Source Sans 3, 600 weight, `ink`, followed by "for Northstar" in `slate`. No symbol. It is an internal tool.
 
 ## Pictures
 
-**As built:** no photos. The hero is a flat catalogue panel of six product icons on navy and marigold tiles, and each product group has one icon on navy. No suitable licensed photos could be sourced during Phase 2, and the panels look complete without them. The rules below apply if photos are added.
+Real photographs only. No AI-generated images, renders, illustrations or icons standing in for products. Sources, creators and licences are in [IMAGE_ATTRIBUTIONS.md](IMAGE_ATTRIBUTIONS.md).
 
-Direction: real products and workplaces in daylight. Desks, chairs, shelving, stacked paper, a stockroom. Straight-on or three-quarter angles, with little or no styling.
-
-Avoid handshakes, people pointing at laptops, 3D illustrations, AI-generated images and dark overlays with text on top.
-
-- Four images: one for the hero and one per product group.
-- Source: a stock library whose license allows this use. Record the source, author and license of each in `frontend/README.md`.
-- Do not use a photo that shows another company's brand, or present a recognizable person as Northstar staff.
-- Format AVIF or WebP, with width and height set to prevent layout shift. Hero under 200 KB, others under 90 KB. Lazy-load all but the hero.
-- The page must still look complete if an image fails: the container has a `paper` or `navy` background.
+- A photo must show something Northstar supplies. Nothing generic: no handshakes, no people pointing at laptops.
+- Hero: objects lie directly on the marigold page. The photo's background was corrected to the page color, so it has no visible edge.
+- Photos differ in size and crop on purpose. Do not line them up as equal tiles.
+- No text on top of a photo, and no dark overlays.
+- WebP in two widths with `srcset`, and with width and height set to prevent layout shift. All but the hero load lazily.
+- Decorative photos have empty alt text. Others say what is in the picture.
 
 ## Motion
 
 - Color changes on hover and focus: 120 ms.
 - Mobile menu: 160 ms fade.
 - Anchor links scroll smoothly.
+- After a successful submission, the result heading lands like a stamp (260 ms). It is the only animation on the page.
 - Nothing animates on scroll, on load or in the charts.
 - With `prefers-reduced-motion`, scrolling is instant and transitions are off.
 
@@ -193,8 +194,8 @@ Avoid handshakes, people pointing at laptops, 3D illustrations, AI-generated ima
 
 | | Northstar | RevFlow |
 |---|---|---|
-| Voice | A helpful account manager: direct, practical | Plain and exact |
-| Example | "Tell us what you need. We'll come back with a quote." | "Slack notification failed after 3 attempts." |
-| Avoid | "Solutions", "seamless", invented statistics or testimonials | "Oops", exclamation marks, unexplained field names |
+| Voice | An experienced supplier who has seen many supply cupboards: direct, specific, a little dry | Plain and exact |
+| Example | "The machines everyone needs and nobody admits to jamming." | "Slack notification failed after 3 attempts." |
+| Avoid | "Solutions", "seamless", "elevate", invented statistics or testimonials | "Oops", exclamation marks, unexplained field names |
 
 Enum values are never shown raw. Display labels are listed in [DASHBOARD_UX_SPEC.md](DASHBOARD_UX_SPEC.md#display-labels).

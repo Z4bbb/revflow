@@ -21,8 +21,9 @@ Confirmed: `customer_inquiry_category` is the customer's own choice. The AI neve
 ## Validation
 
 - Confirmed: n8n validates every submission, whatever the form did.
-- Proposed: an invalid submission gets a 400 response listing the failing fields, and stops before any external call.
-- Proposed: unknown fields are ignored, not stored.
+- Confirmed in Phase 3: an invalid submission gets a 400 response listing the failing fields, and stops before any external call.
+- Confirmed in Phase 3: unknown fields are ignored, not stored.
+- A valid submission is saved in full before the customer is told that it arrived. If it cannot be saved, they are asked to try again.
 
 ## Duplicates
 
@@ -35,6 +36,13 @@ Two different situations need different treatment (proposed):
 | The same submission arrives again (double click, network retry) | Same `submissionId` | Return the earlier outcome. No new record, message or draft. |
 | The same inquiry is submitted again | Same email and same normalized message within 24 hours | Treated as above |
 | A known contact sends a new inquiry | Same email, different message | Update the contact and process the inquiry as new |
+
+Details settled in Phase 3:
+
+- **Normalized** means that capitals, repeated spaces and line breaks, and character width are ignored.
+- The earliest saved record is the original, even when copies arrive at the same moment.
+- A duplicate is still saved, marked `duplicate` and linked to its original. If the customer corrected a phone number, the correction is kept, and Phase 4 uses the newest details for the contact (decision D9).
+- If the original had **failed**, or is still being retried after a failure, a repeat gives it three new attempts. A failure is never repeated back to the customer as if it were the result (decision D10).
 
 ## AI classification
 

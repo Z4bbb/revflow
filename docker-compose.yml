@@ -21,6 +21,9 @@ services:
       GENERIC_TIMEZONE: Asia/Manila
       TZ: Asia/Manila
       N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      # Failed runs keep the submitted data so that they can be examined. Delete them after 7 days.
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "168"
     volumes:
       - n8n_data:/home/node/.n8n
     healthcheck:

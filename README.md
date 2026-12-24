@@ -2,7 +2,7 @@
 
 AI-assisted lead management for **Northstar Office Supply**, a fictional office supply company. RevFlow is designed to take a website inquiry, classify it with AI, score it with fixed rules, record it in HubSpot, notify sales in Slack, and prepare a Gmail draft for a person to review.
 
-> **Status: Phase 2, frontend with sample data.** The website and dashboard run on sample data. The workflows and integrations do not exist yet.
+> **Status: Phase 3, lead intake.** The quote form can send to local n8n, which validates, stores and deduplicates requests. HubSpot, AI classification, scoring, Slack and Gmail are not built yet, and the dashboard shows sample data.
 
 ```
 Form → n8n webhook → validate → deduplicate → classify (AI) → score (rules) → HubSpot → Slack + Gmail draft
@@ -26,11 +26,12 @@ Form → n8n webhook → validate → deduplicate → classify (AI) → score (r
 | [Development plan](docs/DEVELOPMENT_PLAN.md) | Phases and what completes each one |
 | [Integration guide](docs/INTEGRATION_GUIDE.md) | MCP servers, APIs and credentials |
 | [Test plan](docs/TEST_PLAN.md) | The planned 30-lead evaluation |
-| [Workflows](workflows/README.md) | How n8n workflows are exported and reviewed |
+| [Workflows](workflows/README.md) | How lead intake works, and how to install and test it |
+| [Image attributions](docs/IMAGE_ATTRIBUTIONS.md) | Source and license of every photo |
 
 ## Frontend
 
-The website and dashboard run on sample data and need only Node.js. Setup, commands and demo states: [frontend/README.md](frontend/README.md).
+The website and dashboard run on sample data by default, and then need only Node.js. Setup, commands and demo states: [frontend/README.md](frontend/README.md).
 
 ## Local n8n
 
@@ -58,6 +59,9 @@ Requires Docker Desktop. Commands are for Windows PowerShell, run from the proje
    ```
 
 4. Start n8n, then open <http://localhost:5678> and create the owner account. The first start downloads the n8n image, which is about 2 GB.
+
+5. Install the workflows: [workflows/README.md](workflows/README.md#installing-in-local-n8n).
+6. To connect the form, see [frontend/README.md](frontend/README.md#connecting-real-services).
 
 ### Everyday commands
 

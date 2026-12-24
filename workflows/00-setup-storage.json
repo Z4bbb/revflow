@@ -1,0 +1,167 @@
+{
+  "id": "revflowSetup00",
+  "name": "RevFlow - Setup Storage",
+  "nodes": [
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000001",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -200
+      ],
+      "parameters": {
+        "content": "Run once by hand before publishing the other workflows. Safe to run again: it does nothing if the table exists.",
+        "width": 420,
+        "height": 200
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000002",
+      "name": "Run once by hand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000003",
+      "name": "Create lead submissions table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        60
+      ],
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "lead_submissions",
+        "columns": {
+          "column": [
+            {
+              "name": "submissionId",
+              "type": "string"
+            },
+            {
+              "name": "source",
+              "type": "string"
+            },
+            {
+              "name": "firstName",
+              "type": "string"
+            },
+            {
+              "name": "lastName",
+              "type": "string"
+            },
+            {
+              "name": "email",
+              "type": "string"
+            },
+            {
+              "name": "emailNormalized",
+              "type": "string"
+            },
+            {
+              "name": "phone",
+              "type": "string"
+            },
+            {
+              "name": "companyName",
+              "type": "string"
+            },
+            {
+              "name": "companySize",
+              "type": "string"
+            },
+            {
+              "name": "message",
+              "type": "string"
+            },
+            {
+              "name": "budgetRange",
+              "type": "string"
+            },
+            {
+              "name": "timeline",
+              "type": "string"
+            },
+            {
+              "name": "customer_inquiry_category",
+              "type": "string"
+            },
+            {
+              "name": "submittedAt",
+              "type": "string"
+            },
+            {
+              "name": "status",
+              "type": "string"
+            },
+            {
+              "name": "failedStep",
+              "type": "string"
+            },
+            {
+              "name": "errorMessage",
+              "type": "string"
+            },
+            {
+              "name": "executionId",
+              "type": "string"
+            },
+            {
+              "name": "lastAttemptAt",
+              "type": "string"
+            },
+            {
+              "name": "processedAt",
+              "type": "string"
+            },
+            {
+              "name": "attempts",
+              "type": "number"
+            },
+            {
+              "name": "duplicateOf",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Run once by hand": {
+      "main": [
+        [
+          {
+            "node": "Create lead submissions table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Manila",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": true,
+    "executionTimeout": 60,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "active": false,
+  "pinData": {},
+  "tags": []
+}
