@@ -1,6 +1,6 @@
 # Business rules
 
-**Confirmed** rules are fixed product requirements. **Proposed** values are starting points: use them for building, and confirm or change them before Phase 8 testing. Field definitions are in [DATA_MODEL.md](DATA_MODEL.md).
+**Confirmed** rules are fixed product requirements. **Proposed** values were starting points. They are the values that were built and tested in Phase 8. Field definitions are in [DATA_MODEL.md](DATA_MODEL.md).
 
 ## Lead fields (proposed)
 

@@ -1,6 +1,6 @@
 # Test plan
 
-This describes the evaluation planned for Phase 8. **None of it has been run.** The dataset is created in that phase. The tests already run for Phases 3 to 6 and for the dashboard connection come first.
+Every test, its result, and what was not tested. The phases come in the order they were built; the evaluation with 30 leads is under [Dataset](#dataset-30-fictional-leads).
 
 ## Intake tests (Phase 3)
 
@@ -264,6 +264,22 @@ New colors, shapes and hierarchy. Data, routes, filters, sorting, labels and the
 Found and fixed: rounded tables cut off columns at large text. The switch to the list now follows the text size.
 
 Not tested: the new design against the live n8n workflow, a screen reader, real phones, Firefox and Safari.
+
+## Setup from a fresh copy (Phase 9)
+
+On 2026-12-25 the repository was cloned to an empty folder and the documented steps were followed, with a separate container, port and volume.
+
+| Step | Result |
+|---|---|
+| `npm install`, lint, tests, build | 170 of 170; clean |
+| `code-nodes.test.mjs` and `dataset.test.mjs` | 45 of 45 |
+| Start n8n, import, publish | 12 workflows imported. Nine of ten published in the documented order; the dashboard was refused because no login was selected, as intended |
+| A request before the table exists | 503, no false success |
+| Setup Storage, then the same request twice | 200 both times; one saved, one `duplicate`; the missing DeepSeek key recorded as the reason |
+| Invalid request | 400 with field errors |
+| Backup and restore | Both finished |
+
+Not covered: the command that creates `.env` (a throwaway key was passed another way), creating the owner account in the browser, and everything that needs HubSpot, DeepSeek or Slack credentials. Those steps were done once by the owner while the phases were built.
 
 ## Reporting
 

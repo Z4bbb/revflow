@@ -28,7 +28,6 @@ Checked against official documentation on 2026-12-23. These tools change often, 
 | DeepSeek API key | platform.deepseek.com | n8n credential | Runtime |
 | Slack token and signing secret | Slack app settings | n8n credential | Runtime |
 | Dashboard username and password | You choose them | n8n credential (Basic Auth) | Runtime; typed by the person who signs in |
-| Google OAuth client | Google Cloud console | n8n credential | Runtime |
 
 ---
 

@@ -1,12 +1,12 @@
-# Development plan
+﻿# Development plan
 
 Foundation is Phase 0. Phase 1 plans the website and dashboard. The eight phases after that match the original eight-session learning plan, one phase per session. A phase starts only when the owner says so.
 
 | Phase | Name | Status |
 |---|---|---|
-| 0 | Foundation | Prepared; owner setup steps pending |
+| 0 | Foundation | Done |
 | 1 | Website and dashboard planning | Approved |
-| 2 | Frontend application | Built and committed; public site redesigned before Phase 3 |
+| 2 | Frontend application | Built and committed; public site redesigned before Phase 3, and both parts after Phase 8 |
 | 3 | Local n8n setup and webhook | Done |
 | 4 | HubSpot integration | Done |
 | 5 | AI classification | Done |
@@ -14,7 +14,7 @@ Foundation is Phase 0. Phase 1 plans the website and dashboard. The eight phases
 | | Dashboard connection | Done |
 | 7 | Reliability and error handling | Done |
 | 8 | Testing with 30 fictional leads | Done |
-| 9 | Portfolio documentation and demo | Not started |
+| 9 | Portfolio documentation and demo | Documents done; recording is the owner's step |
 
 ## Phase 0: Foundation
 
@@ -121,6 +121,8 @@ Create the dataset with expected results, run it, and report what happened. See 
 ## Phase 9: Portfolio documentation and demo
 
 Final README, architecture diagram, screenshots, a demo recording, known limitations and interview notes.
+
+**Status:** on 2026-12-25 the README, [setup guide](SETUP.md), [known limitations](KNOWN_LIMITATIONS.md), [demo script](DEMO_SCRIPT.md) and interview notes (kept private) were written, and the setup was tried from a fresh copy ([results](TEST_PLAN.md#setup-from-a-fresh-copy-phase-9)). Still open: the recording.
 
 **Done when:** a stranger can understand the project in a few minutes, and can run it by following the README.
 

@@ -2,11 +2,11 @@
 
 ## What RevFlow is
 
-RevFlow is a planned lead management system for a small sales team. It takes an inquiry from a website form, checks it, works out what the customer wants, scores it, records it in the CRM, tells the sales team, and prepares a reply for a person to review.
+RevFlow is a lead management system for a small sales team. It takes an inquiry from a website form, checks it, works out what the customer wants, scores it, records it in the CRM, tells the sales team, and prepares a reply for a person to review.
 
-It is a portfolio project. The business is fictional, the leads are synthetic, and the integrations are meant to be real.
+It is a portfolio project. The business is fictional, the leads are synthetic, and the integrations are real: they have run against a HubSpot test account, DeepSeek and Slack.
 
-**Status:** Phase 2 (frontend with sample data). No workflow or integration exists yet. This document describes intent.
+**Status:** v1 is built and tested, and runs on one computer. What it cannot do: [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 
 ## The business
 
@@ -29,7 +29,7 @@ Without automation, someone at Northstar reads each inquiry, decides whether it 
 | Sales representative | Prioritized leads with a summary, and a reply draft to edit |
 | Sales manager | A view of incoming leads, and which ones need a human decision |
 
-## Planned v1
+## What v1 does
 
 1. A landing page for Northstar.
 2. A lead submission form.

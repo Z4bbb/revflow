@@ -1,103 +1,121 @@
 # RevFlow
 
-AI-assisted lead management for **Northstar Office Supply**, a fictional office supply company. RevFlow is designed to take a website inquiry, classify it with AI, score it with fixed rules, record it in HubSpot, notify sales in Slack, and prepare a reply draft in HubSpot for a person to review.
+**AI-assisted lead management for a small sales team.** A customer asks for a quote on a website. RevFlow checks the request, lets an AI read what it is about, scores it with fixed rules, saves it in HubSpot, tells sales in Slack and prepares a reply for a person to review.
 
-> **Status: Phase 7, reliability.** The quote form can send to local n8n, which validates, stores and deduplicates requests and writes each one to HubSpot as a contact and a deal. DeepSeek first classifies the message, and uncertain results are flagged for review. Fixed rules then calculate a score, strong or uncertain leads are posted to Slack, and strong ones get a reply draft. The dashboard shows sample data by default, and can read the real leads from n8n after signing in. Failed or stuck leads are reported in Slack, and old personal data is deleted from n8n.
+It runs on one computer, for **Northstar Office Supply**, a fictional company. All people and leads are invented. The integrations are real: it has run against DeepSeek, a HubSpot test account and Slack.
 
+![The dashboard overview: leads that need review, failed runs, counts and recent submissions](docs/images/dashboard-overview.png)
+
+## The problem
+
+When someone reads each inquiry by hand, a $20,000 order waits behind spam, details are retyped with mistakes, and nobody notices a lost message. RevFlow does the sorting and copying. Decisions and replies stay with people.
+
+## How it works
+
+```mermaid
+flowchart TD
+    form["Quote form<br/>React"] -->|webhook| check["Validate"]
+    check -->|invalid| reject["400 with field errors"]
+    check --> save[("Save the request<br/>n8n Data Table")]
+    save --> dup{"Seen before?"}
+    dup -->|yes| stop["Linked to the first one<br/>no new record or message"]
+    dup -->|no| ai["Classify the message<br/>DeepSeek"]
+    ai --> valid{"Answer valid<br/>and confident?"}
+    valid -->|no| flag["Flag for human review"]
+    valid -->|yes| score["Score and priority<br/>fixed rules"]
+    flag --> score
+    score --> crm[("HubSpot<br/>contact and deal")]
+    crm --> slack["Slack message<br/>if it matters"]
+    crm --> draft["Reply draft if it qualifies<br/>a note, never sent"]
+    crm -.-> dash["Dashboard<br/>read-only, with login"]
+    save -.-> dash
+
+    classDef aiStep fill:#fbe122,stroke:#003a61,color:#003a61
+    classDef rules fill:#0077c8,stroke:#003a61,color:#ffffff
+    class ai aiStep
+    class score,valid,check,dup rules
 ```
-Form → n8n webhook → validate → deduplicate → classify (AI) → score (rules) → HubSpot → Slack + reply draft
+
+Yellow is the only step where an AI is used. Blue steps are fixed rules in code. A flagged lead with no usable AI answer gets no score.
+
+**The ideas behind it**
+
+- **The AI reads, rules decide.** The AI turns free text into a category and an intent. A table of points turns those and the customer's answers into a score, so every score can be explained.
+- **The AI may be wrong or missing.** Its answer must fit an exact format. If it does not, or its confidence is below 70%, a person is asked to look. An AI outage never stops a lead.
+- **Save first, answer second.** The customer sees "received" only after the request is stored. Everything after that can fail and be tried again.
+- **Repeating is safe.** The same request twice makes one contact, one deal, one message and one draft.
+- **No email is sent.** The draft is a note in HubSpot. A person edits and sends it.
+
+The reasons and the rejected alternatives: [Architecture](docs/ARCHITECTURE.md).
+
+## Screens
+
+| | |
+|---|---|
+| ![The Northstar home page](docs/images/website.png) | ![The quote request form](docs/images/quote-form.png) |
+| The public website | The quote form |
+| ![The list of leads with filters, priority, score and status](docs/images/dashboard-leads.png) | ![One lead: the inquiry, the AI's analysis and the score with its reasons](docs/images/dashboard-lead.png) |
+| Leads, with search and filters | One lead: what the customer wrote, what the AI estimated and what the rules calculated are kept apart |
+
+The dashboard pictures show the built-in sample data.
+
+## What was tested
+
+| | Result |
+|---|---|
+| 30 invented leads with real AI answers and stand-ins for HubSpot and Slack, expected results written first | 23 of 23 categories right, 5 of 5 unclear messages sent to a person, no duplicate records ([report](tests/results/2026-12-25-run1/report.md)) |
+| Five of them through the real DeepSeek, HubSpot and Slack | All as expected ([record](tests/results/2026-12-25-run1/live-leads.md)) |
+| Failures on purpose: services down, refused keys, bad AI answers, n8n killed halfway | No lead lost or duplicated in the automated tests ([test plan](docs/TEST_PLAN.md)) |
+
+**Read the 23 of 23 with care.** The leads and the prompt were written for the same project, so the set is probably easier than real mail. It shows that the system behaves as designed, not how it would do with real customers. More in [Known limitations](docs/KNOWN_LIMITATIONS.md).
+
+## Try it
+
+With Node.js 22.22 or later, in PowerShell. No accounts are needed, and nothing is sent anywhere:
+
+```powershell
+git clone https://github.com/Z4bbb/revflow.git
+Set-Location revflow\frontend
+npm install
+npm run dev
 ```
 
-**Planned stack:** React, Vite, TypeScript, Tailwind CSS, n8n, HubSpot, DeepSeek, Slack.
+Open <http://localhost:5173> and <http://localhost:5173/dashboard>.
+
+To run the automation as well, with Docker Desktop and your own HubSpot, DeepSeek and Slack accounts: [Setup and operation](docs/SETUP.md).
+
+## Built with
+
+| Part | Tool |
+|---|---|
+| Website and dashboard | React, TypeScript, Vite, Tailwind CSS, React Hook Form, Zod |
+| Automation | n8n in Docker, 12 workflows |
+| AI | DeepSeek |
+| CRM and reply drafts | HubSpot |
+| Alerts | Slack |
+
+It was built in phases with Claude Code as a coding assistant. The plan, the decisions and the results of each phase are in `docs/`.
 
 ## Documentation
 
-| Document | Contents |
+| Start here | |
 |---|---|
-| [Project overview](docs/PROJECT_OVERVIEW.md) | The business problem, users and scope |
-| [Architecture](docs/ARCHITECTURE.md) | Components, reasoning and open decisions |
-| [Business rules](docs/BUSINESS_RULES.md) | Validation, duplicates, scoring, notifications |
-| [Data model](docs/DATA_MODEL.md) | Lead fields and the AI output contract |
-| [Website UX](docs/WEBSITE_UX_SPEC.md) | The public page and quote form |
-| [Dashboard UX](docs/DASHBOARD_UX_SPEC.md) | The internal screens, metrics and states |
-| [Design system](docs/DESIGN_SYSTEM.md) | Colors, type, spacing and components |
-| [Frontend architecture](docs/FRONTEND_ARCHITECTURE.md) | Structure, routes, API contracts and mock data |
-| [Frontend implementation plan](docs/FRONTEND_IMPLEMENTATION_PLAN.md) | Build order, acceptance criteria and open decisions |
-| [Development plan](docs/DEVELOPMENT_PLAN.md) | Phases and what completes each one |
-| [Integration guide](docs/INTEGRATION_GUIDE.md) | MCP servers, APIs and credentials |
-| [Test plan](docs/TEST_PLAN.md) | The planned 30-lead evaluation |
-| [Workflows](workflows/README.md) | How lead intake works, and how to install and test it |
+| [Project overview](docs/PROJECT_OVERVIEW.md) | The business, the users and what is out of scope |
+| [Architecture](docs/ARCHITECTURE.md) | The parts, and why it is built this way |
+| [Setup and operation](docs/SETUP.md) | Install, run, back up and recover |
+| [Known limitations](docs/KNOWN_LIMITATIONS.md) | What it cannot do and what was not tested |
+
+| Details | |
+|---|---|
+| [Business rules](docs/BUSINESS_RULES.md) and [data model](docs/DATA_MODEL.md) | Validation, duplicates, scoring, fields |
+| [Workflows](workflows/README.md) | Each step, and what happens when it fails |
+| [Integration guide](docs/INTEGRATION_GUIDE.md) | HubSpot, DeepSeek, Slack and the development tools |
+| [Test plan](docs/TEST_PLAN.md) | Every test, result and gap |
+| [Frontend](frontend/README.md) and [its architecture](docs/FRONTEND_ARCHITECTURE.md) | Commands, structure, contracts |
+| [Website](docs/WEBSITE_UX_SPEC.md), [dashboard](docs/DASHBOARD_UX_SPEC.md) and [design system](docs/DESIGN_SYSTEM.md) | What each screen does and how it looks |
+| [Development plan](docs/DEVELOPMENT_PLAN.md) | The phases |
 | [Image attributions](docs/IMAGE_ATTRIBUTIONS.md) | Source and license of every photo |
-
-## Frontend
-
-The website and dashboard run on sample data by default, and then need only Node.js. Setup, commands and demo states: [frontend/README.md](frontend/README.md).
-
-## Local n8n
-
-Requires Docker Desktop. Commands are for Windows PowerShell, run from the project folder.
-
-### First-time setup
-
-1. Create `.env` with a random encryption key. This does not overwrite an existing `.env`, and does not display the key:
-
-   ```powershell
-   if (Test-Path .env) { "A .env file already exists; leaving it unchanged." } else {
-     $bytes = New-Object byte[] 32
-     [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
-     $key = -join ($bytes | ForEach-Object { $_.ToString('x2') })
-     (Get-Content .env.example) -replace '^N8N_ENCRYPTION_KEY=.*', "N8N_ENCRYPTION_KEY=$key" | Set-Content .env -Encoding ascii
-     Remove-Variable key, bytes
-   }
-   ```
-
-2. Copy the key from `.env` into a password manager. Without it, a backup's stored credentials cannot be decrypted.
-3. Check that port 5678 is free. This lists any running container that uses it:
-
-   ```powershell
-   docker ps --filter "publish=5678"
-   ```
-
-4. Start n8n, then open <http://localhost:5678> and create the owner account. The first start downloads the n8n image, which is about 2 GB.
-
-5. Install the workflows: [workflows/README.md](workflows/README.md#installing-in-local-n8n).
-6. To connect the form, see [frontend/README.md](frontend/README.md#connecting-real-services).
-
-### Everyday commands
-
-| Task | Command |
-|---|---|
-| Start | `docker compose up -d` |
-| Stop | `docker compose stop` |
-| Stop and remove the container (data is kept) | `docker compose down` |
-| View logs | `docker compose logs -f n8n` (Ctrl+C to exit) |
-| Check status | `docker compose ps` |
-| Check health | `Invoke-RestMethod http://localhost:5678/healthz` |
-
-> **Warning:** `docker compose down -v` permanently deletes all n8n workflows, credentials and history.
-
-### Back up
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\backup.ps1
-```
-
-This saves n8n's database (workflows, encrypted credentials and stored leads) in `backups\`, while n8n keeps running. The copy is checked before it is saved, and the 14 newest are kept.
-
-- **The key is not in the backup.** Keep the key from `.env` in a password manager. Without it, the credentials in a backup cannot be read, by a thief or by you.
-- **Backups hold personal data** and are ignored by Git. Data that n8n has deleted stays in them until they are replaced by newer ones.
-- Nothing makes backups on its own. Run it before each update and after changing workflows or credentials. A copy on the same disk does not help if the disk breaks.
-
-### Recover
-
-**This replaces all current n8n data**, including leads that arrived after the backup. On a new computer, first put the original key in `.env` and run `docker compose up --no-start`.
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\restore.ps1 -File backups\revflow-YYYYMMDD-HHMMSS.sqlite
-```
-
-The file is checked before anything is touched, and you are asked to confirm. The replaced database stays in n8n's data folder as `database.sqlite.before-restore` until the next restore.
 
 ## Security
 
-Secrets are kept in `.env`, n8n's encrypted credential store, or user-level Claude Code configuration, never in this repository. n8n is reachable only from this computer. All leads are fictional.
+Secrets are kept in `.env` and in n8n's encrypted credential store, never in this repository or in the browser. n8n is reachable only from the computer it runs on.

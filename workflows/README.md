@@ -119,7 +119,7 @@ The HTTP Request node is used instead of the HubSpot node, which cannot find a d
 
 ## Installing in local n8n
 
-n8n must be running and its owner account created (see the [main README](../README.md#local-n8n)). You also need a HubSpot **test account** with a service key (see the [integration guide](../docs/INTEGRATION_GUIDE.md#hubspot-rest-api-phase-4)), saved in n8n as a credential of the type **HubSpot Service Key**, and a DeepSeek API key saved as a credential of the type **DeepSeek**, and a Slack bot token saved as a credential of the type **Slack API** (see the [integration guide](../docs/INTEGRATION_GUIDE.md#slack-phase-6)).
+n8n must be running and its owner account created (see the [setup guide](../docs/SETUP.md#2-start-n8n)). You also need a HubSpot **test account** with a service key (see the [integration guide](../docs/INTEGRATION_GUIDE.md#hubspot-rest-api-phase-4)), saved in n8n as a credential of the type **HubSpot Service Key**, and a DeepSeek API key saved as a credential of the type **DeepSeek**, and a Slack bot token saved as a credential of the type **Slack API** (see the [integration guide](../docs/INTEGRATION_GUIDE.md#slack-phase-6)).
 
 **1. Import.** In PowerShell, from the project folder:
 

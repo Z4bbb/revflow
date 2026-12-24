@@ -327,7 +327,7 @@ Logic with branches lives outside components and is unit tested. The current tim
 | Form schema and `submissionId` rule | Limits, blank to null, each row of the ID table |
 | Response handling | Every row of the intake table; a malformed list |
 
-The frontend never calculates a score or priority. The timeline's "Not needed" state does repeat the [Slack and draft eligibility rules](BUSINESS_RULES.md#slack-notifications-proposed), so it must change when they do. Returning that outcome from n8n would remove the copy.
+The frontend never calculates a score or priority. The timeline's "Not needed" state does repeat the [Slack and draft eligibility rules](BUSINESS_RULES.md#slack-notifications-confirmed), so it must change when they do. Returning that outcome from n8n would remove the copy.
 
 ## Mock data
 

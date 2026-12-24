@@ -4,10 +4,10 @@ The Northstar public page with its quote form (`/`), and the read-only RevFlow d
 
 ## Run it
 
-In Windows PowerShell, with Node.js 22.22 or later:
+In Windows PowerShell, from the project folder, with Node.js 22.22 or later:
 
 ```powershell
-Set-Location "$HOME\revflow\frontend"
+Set-Location frontend
 npm install
 npm run dev
 ```
@@ -46,7 +46,7 @@ These work only with sample data.
 Copy `.env.example` to `.env.local` and restart. An empty value means sample data.
 
 - `VITE_LEAD_INTAKE_URL`: the intake webhook, `http://localhost:5678/webhook/lead-intake`. Install the [workflows](../workflows/README.md#installing-in-local-n8n) first. n8n lets a browser page send requests only from `http://localhost:5173` and `http://127.0.0.1:5173`.
-- `VITE_DASHBOARD_API_URL` (after Phase 6): **leave empty until access to lead data is protected.**
+- `VITE_DASHBOARD_API_URL`: the dashboard's address, `http://localhost:5678/webhook/dashboard`. n8n answers only with the username and password of its Basic Auth credential.
 
 Everything starting with `VITE_` is readable in the browser. Never put a secret in one.
 
@@ -56,4 +56,4 @@ Everything starting with `VITE_` is readable in the browser. Never put a secret 
 
 ## Images
 
-Real photographs, all CC0, in `public/images`. Creators, sources and licences: [IMAGE_ATTRIBUTIONS.md](../docs/IMAGE_ATTRIBUTIONS.md). `Photo` in `src/features/landing` writes the responsive markup. Interface icons are from [Lucide](https://lucide.dev) (ISC license).
+Real photographs with free licences, in `public/images`. Two need a visible credit, which is in the site's footer. Creators, sources and licences: [IMAGE_ATTRIBUTIONS.md](../docs/IMAGE_ATTRIBUTIONS.md). `Photo` in `src/features/landing` writes the responsive markup. Interface icons are from [Lucide](https://lucide.dev) (ISC license).
