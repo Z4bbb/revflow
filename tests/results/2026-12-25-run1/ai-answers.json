@@ -1,0 +1,192 @@
+{
+  "promptVersion": 1,
+  "promptHash": "e255b43dcd7b",
+  "executionId": "360",
+  "askedAt": "2026-12-24 16:35:15.136",
+  "answers": [
+    {
+      "caseId": "L01",
+      "statusCode": 200,
+      "model": "deepseek-flash",
+      "finishReason": "stop",
+      "content": "{\"ai_inquiry_category\":\"bulk-order\",\"intent\":\"ready-to-buy\",\"summary\":\"Requests a quote for 60 task lamps, 60 monitor stands and 15 whiteboards, delivered before the end of the month.\",\"confidence\":0.93,\"extracted\":{\"products\":[\"task lamps\",\"monitor stands\",\"whiteboards\"],\"quantity\":135,\"deadline\":\"before the end of the month\"}}",
+      "tokens": 576
+    },
+    {
+      "caseId": "L02",
+      "statusCode": 200,
+      "model": "deepseek-flash",
+      "finishReason": "stop",
+      "content": "{\"ai_inquiry_category\":\"bulk-order\",\"intent\":\"evaluating\",\"summary\":\"Wants to replace about 80 filing cabinets this year and is comparing suppliers, asking about differentiators and volume discounts.\",\"confidence\":0.82,\"extracted\":{\"products\":[\"filing cabinets\"],\"quantity\":80,\"deadline\":\"this year\"}}",
+      "tokens": 556
+    },
+    {
+      "caseId": "L03",
+      "statusCode": 200,
+      "model": "deepseek-flash",
+      "finishReason": "stop",
+      "content": "{\"ai_inquiry_category\":\"bulk-order\",\"intent\":\"ready-to-buy\",\"summary\":\"Requests a quote for 200 reams of A4 paper, 50 boxes of pens and 30 staplers, delivered to their warehouse.\",\"confidence\":0.93,\"extracted\":{\"products\":[\"A4 copy paper\",\"ballpoint pens\",\"staplers\"],\"quantity\":280,\"deadline\":null}}",
+      "tokens": 577
+    },
+    {
+      "caseId": "L04",
+      "statusCode": 200,
+      "model": "deepseek-flash",
+      "finishReason": "stop",
+      "content": "{\"ai_inquiry_category\":\"office-setup\",\"intent\":\"evaluating\",\"summary\":\"Needs workstations, a meeting room and a reception area furnished for a new 12-person office, comparing companies.\",\"confidence\":0.9,\"extracted\":{\"products\":[\"workstations\",\"meeting room furniture\",\"reception furniture\"],\"quantity\":12,\"deadline\":null}}",
+      "tokens": 579
+    },
+    {
+      "caseId": "L05",
+      "statusCode": 200,
+      "model": "deepseek-flash",
+      "finishReason": "stop",
+      "content": "{\"ai_inquiry_category\":\"office-setup\",\"intent\":\"ready-to-buy\",\"summary\":\"Wants to furnish a new branch with 18 sit-stand desks, 18 chairs, 4 storage cabinets and a break room table, ordering this week.\",\"confidence\":0.95,\"extracted\":{\"products\":[\"sit-stand desks\",\"chairs\",\"storage cabinets\",\"table\"],\"quantity\":41,\"deadline\":\"this week\"}}",
+      "tokens": 586
+    },
+    {
+      "caseId": "L06",
+      "statusCode": 200,
+      "model": "deepseek-flash",
+      "finishReason": "stop",
+      "content": "{\"ai_inquiry_category\":\"office-setup\",\"intent\":\"researching\",\"summary\":\"Asking about typical costs and planning considerations for equipping a future 30-person office.\",\"confidence\":0.82,\"extracted\":{\"products\":[],\"quantity\":30,\"deadline\":\"next year\"}}",
+      "tokens": 546
+    },
+    {
+      "caseId": "L07",
+      "statusCode": 200,
+      "model": "deepseek-flash",
+      "finishReason": "stop",
+      "content": "{\"ai_inquiry_category\":\"recurring-supply\",\"intent\":\"ready-to-buy\",\"summary\":\"Wants a monthly standing order of paper, toner cartridges and cleaning wipes starting in February.\",\"confidence\":0.93,\"extracted\":{\"products\":[\"paper\",\"toner cartridges\",\"cleaning wipes\"],\"quantity\":50,\"deadline\":\"starting in February\"}}",
+      "tokens": 575
+    },
+    {
+      "caseId": "L08",
+      "statusCode": 200,
+      "model": "deepseek-flash",
+      "finishReason": "stop",
+      "content": "{\"ai_inquiry_category\":\"recurring-supply\",\"intent\":\"evaluating\",\"summary\":\"Comparing suppliers for weekly delivery of coffee, paper towels and printer paper to two offices; asks how supply agreements work.\",\"confidence\":0.9,\"extracted\":{\"products\":[\"coffee\",\"paper towels\",\"printer paper\"],\"quantity\":null,\"deadline\":null}}",
+      "tokens": 566
+    },
+    {
+      "caseId": "L09",
+      "statusCode": 200,
+      "model": "deepseek-flash",
+      "finishReason": "stop",
+      "content": "{\"ai_inquiry_category\":\"recurring-supply\",\"intent\":\"evaluating\",\"summary\":\"A small clinic is comparing options for a regular delivery of pens, labels and gloves instead of ad hoc buying.\",\"confidence\":0.9,\"extracted\":{\"products\":[\"pens\",\"labels\",\"gloves\"],\"quantity\":null,\"deadline\":null}}",
+      "tokens": 561
+    },
+    {
+      "caseId": "L10",
+      "statusCode": 200,
+      "model": "deepseek-flash",
+      "finishReason": "stop",
+      "content": "{\"ai_inquiry_category\":\"product-question\",\"intent\":\"researching\",\"summary\":\"Asks which office chairs suit people over 1.95 m and whether they have adjustable lumbar support, just gathering information.\",\"confidence\":0.93,\"extracted\":{\"products\":[\"office chairs\"],\"quantity\":null,\"deadline\":null}}",
+      "tokens": 553
+    },
+    {
+      "caseId": "L11",
+      "statusCode": 200,
+      "model": "deepseek-flash",
+      "finishReason": "stop",
+      "content": "{\"ai_inquiry_category\":\"product-question\",\"intent\":\"evaluating\",\"summary\":\"Comparing mesh chairs for a team of 15 and asking about seat depth adjustability and warranty length.\",\"confidence\":0.88,\"extracted\":{\"products\":[\"mesh chairs\"],\"quantity\":15,\"deadline\":null}}",
+      "tokens": 549
+    },
+    {
+      "caseId": "L12",
+      "statusCode": 200,
+      "model": "deepseek-flash",
+      "finishReason": "stop",
+      "content": "{\"ai_inquiry_category\":\"support\",\"intent\":\"not-a-buyer\",\"summary\":\"Reports 3 of 10 monitor arms missing from a delivered order and asks for the invoice issue to be fixed.\",\"confidence\":0.95,\"extracted\":{\"products\":[\"monitor arms\"],\"quantity\":10,\"deadline\":null}}",
+      "tokens": 552
+    },
+    {
+      "caseId": "L13",
+      "statusCode": 200,
+      "model": "deepseek-flash",
+      "finishReason": "stop",
+      "content": "{\"ai_inquiry_category\":\"support\",\"intent\":\"not-a-buyer\",\"summary\":\"Asks how to make a warranty claim for two chairs whose gas lifts no longer hold.\",\"confidence\":0.95,\"extracted\":{\"products\":[\"chairs\"],\"quantity\":2,\"deadline\":null}}",
+      "tokens": 541
+    },
+    {
+      "caseId": "L14",
+      "statusCode": 200,
+      "model": "deepseek-flash",
+      "finishReason": "stop",
+      "content": "{\"ai_inquiry_category\":\"other\",\"intent\":\"not-a-buyer\",\"summary\":\"A graphic design graduate asks whether they can send a portfolio and CV for an internship.\",\"confidence\":0.97,\"extracted\":{\"products\":[],\"quantity\":null,\"deadline\":\"March\"}}",
+      "tokens": 536
+    },
+    {
+      "caseId": "L22",
+      "statusCode": 200,
+      "model": "deepseek-flash",
+      "finishReason": "stop",
+      "content": "{\"ai_inquiry_category\":\"bulk-order\",\"intent\":\"ready-to-buy\",\"summary\":\"Decided to buy and asks for a quote on 15 tall mesh chairs with lumbar support for their team.\",\"confidence\":0.9,\"extracted\":{\"products\":[\"tall mesh chairs with lumbar support\"],\"quantity\":15,\"deadline\":null}}",
+      "tokens": 555
+    },
+    {
+      "caseId": "L23",
+      "statusCode": 200,
+      "model": "deepseek-flash",
+      "finishReason": "stop",
+      "content": "{\"ai_inquiry_category\":\"other\",\"intent\":\"researching\",\"summary\":\"Vague inquiry about possibly needing some items for work at some point, with no products or details given.\",\"confidence\":0.45,\"extracted\":{\"products\":[],\"quantity\":null,\"deadline\":null}}",
+      "tokens": 533
+    },
+    {
+      "caseId": "L24",
+      "statusCode": 200,
+      "model": "deepseek-flash",
+      "finishReason": "stop",
+      "content": "{\"ai_inquiry_category\":\"other\",\"intent\":\"evaluating\",\"summary\":\"Vague request referencing a previous order, wanting something bigger and faster, with no products or details given.\",\"confidence\":0.35,\"extracted\":{\"products\":[],\"quantity\":null,\"deadline\":null}}",
+      "tokens": 539
+    },
+    {
+      "caseId": "L25",
+      "statusCode": 200,
+      "model": "deepseek-flash",
+      "finishReason": "stop",
+      "content": "{\"ai_inquiry_category\":\"office-setup\",\"intent\":\"evaluating\",\"summary\":\"Moving to a larger floor in spring and wants it equipped, plus monthly paper, coffee and cleaning supplies.\",\"confidence\":0.62,\"extracted\":{\"products\":[\"paper\",\"coffee\",\"cleaning supplies\"],\"quantity\":null,\"deadline\":\"spring\"}}",
+      "tokens": 563
+    },
+    {
+      "caseId": "L26",
+      "statusCode": 200,
+      "model": "deepseek-flash",
+      "finishReason": "stop",
+      "content": "{\"ai_inquiry_category\":\"other\",\"intent\":\"researching\",\"summary\":\"Vague message about possibly working together with no specific products or needs stated.\",\"confidence\":0.35,\"extracted\":{\"products\":[],\"quantity\":null,\"deadline\":null}}",
+      "tokens": 555
+    },
+    {
+      "caseId": "L27",
+      "statusCode": 200,
+      "model": "deepseek-flash",
+      "finishReason": "stop",
+      "content": "{\"ai_inquiry_category\":\"product-question\",\"intent\":\"evaluating\",\"summary\":\"Has two broken chairs of unknown origin and asks for a suggestion on replacements.\",\"confidence\":0.62,\"extracted\":{\"products\":[\"chairs\"],\"quantity\":2,\"deadline\":null}}",
+      "tokens": 544
+    },
+    {
+      "caseId": "L28",
+      "statusCode": 200,
+      "model": "deepseek-flash",
+      "finishReason": "stop",
+      "content": "{\"ai_inquiry_category\":\"bulk-order\",\"intent\":\"ready-to-buy\",\"summary\":\"Wants a quote to replace all 140 company chairs with the Fern task chair; delivery date is open.\",\"confidence\":0.93,\"extracted\":{\"products\":[\"Fern task chair\"],\"quantity\":140,\"deadline\":null}}",
+      "tokens": 557
+    },
+    {
+      "caseId": "L29",
+      "statusCode": 200,
+      "model": "deepseek-flash",
+      "finishReason": "stop",
+      "content": "{\"ai_inquiry_category\":\"office-setup\",\"intent\":\"evaluating\",\"summary\":\"Furnishing a new 16-person meeting and training room and comparing suppliers for tables, chairs and a screen.\",\"confidence\":0.9,\"extracted\":{\"products\":[\"tables\",\"chairs\",\"screen\"],\"quantity\":16,\"deadline\":null}}",
+      "tokens": 563
+    },
+    {
+      "caseId": "L30",
+      "statusCode": 200,
+      "model": "deepseek-flash",
+      "finishReason": "stop",
+      "content": "{\"ai_inquiry_category\":\"recurring-supply\",\"intent\":\"evaluating\",\"summary\":\"A two-person studio is comparing suppliers for a quarterly plan for paper, ink and envelopes.\",\"confidence\":0.9,\"extracted\":{\"products\":[\"paper\",\"ink\",\"envelopes\"],\"quantity\":null,\"deadline\":\"quarterly\"}}",
+      "tokens": 555
+    }
+  ]
+}

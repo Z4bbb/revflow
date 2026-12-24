@@ -13,7 +13,7 @@ Foundation is Phase 0. Phase 1 plans the website and dashboard. The eight phases
 | 6 | Scoring, Slack and reply drafts | Done |
 | | Dashboard connection | Done |
 | 7 | Reliability and error handling | Done |
-| 8 | Testing with 30 fictional leads | Prepared; not run yet |
+| 8 | Testing with 30 fictional leads | Done |
 | 9 | Portfolio documentation and demo | Not started |
 
 ## Phase 0: Foundation
@@ -116,7 +116,7 @@ Create the dataset with expected results, run it, and report what happened. See 
 
 **Done when:** every case has recorded evidence, including the failures.
 
-**Status:** the dataset and the evaluation are built and checked with invented answers. DeepSeek has not been asked yet.
+**Status:** done on 2026-12-25: all 30 leads with real DeepSeek answers and fake HubSpot and Slack, and five leads through the real services. See the [results](TEST_PLAN.md#results).
 
 ## Phase 9: Portfolio documentation and demo
 

@@ -73,13 +73,13 @@ Proposed intents: `ready-to-buy`, `evaluating`, `researching`, `not-a-buyer`.
 
 Confirmed: low-confidence classifications are flagged for manual review.
 
-- Confirmed in Phase 5, to be checked in Phase 8: confidence below **0.70** (`low-confidence`). The classification is kept.
+- Confirmed in Phase 5: confidence below **0.70** (`low-confidence`). The classification is kept.
 - Confirmed in Phase 5: review is also required if the model's output is blank, breaks the [contract](DATA_MODEL.md#ai-output-contract) or uses an unknown category (`invalid-ai-output`), and if the AI cannot be reached (`ai-unavailable`). The lead then has no classification.
 - Confirmed in Phase 5: an outage is tried 3 times, about 5 minutes apart. A rejected key or an empty balance is not retried.
 - A resend is classified again only if its message changed. Otherwise the classification stays, and a correction that a person made in HubSpot is not overwritten.
 - A lead in review is still saved. It is never discarded.
 
-A model's confidence is its own estimate, not a measured probability. Phase 8 checks whether low values really match wrong answers, and the threshold should follow that evidence.
+A model's confidence is its own estimate, not a measured probability. In Phase 8 the unclear leads got 0.35 to 0.62 and the clear ones 0.82 or more, so 0.70 stays. No answer was wrong, so whether low values match wrong answers is still unknown.
 
 ## Scoring
 
