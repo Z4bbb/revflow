@@ -41,14 +41,14 @@ export function SignInPage({ expired }: { expired: boolean }) {
   })
 
   return (
-    <main className="flex min-h-screen flex-col items-center bg-surface px-4 py-12 text-app sm:py-20">
+    <main className="flex min-h-screen flex-col items-center bg-deep px-4 py-12 text-app sm:py-20">
       <title>Sign in · RevFlow</title>
-      <div className="w-full max-w-90 rounded-control border border-line bg-white p-5 lg:p-6">
+      <div className="w-full max-w-100 rounded-panel bg-white p-6 sm:p-8">
         <p>
-          <span className="text-group font-semibold">RevFlow</span>{' '}
+          <span className="display text-group text-deep">RevFlow</span>{' '}
           <span className="text-meta text-slate">for Northstar</span>
         </p>
-        <h1 ref={heading} tabIndex={-1} className="pt-3 text-page font-semibold">
+        <h1 ref={heading} tabIndex={-1} className="display pt-6 text-section text-deep">
           Sign in
         </h1>
         {expired && <p className="pt-2">Your login is no longer accepted. Sign in again.</p>}
@@ -69,7 +69,7 @@ export function SignInPage({ expired }: { expired: boolean }) {
                   aria-required
                   aria-invalid={error ? true : undefined}
                   aria-describedby={error ? `sign-in-${name}-error` : undefined}
-                  className={`block h-11 w-full rounded-control border bg-white px-3 text-ink ${error ? 'border-danger' : 'border-control'}`}
+                  className={`block h-11 w-full rounded-soft border bg-white px-3 text-ink ${error ? 'border-danger' : 'border-control'}`}
                   {...register(name)}
                 />
                 {error && (
@@ -83,7 +83,7 @@ export function SignInPage({ expired }: { expired: boolean }) {
           <div role="alert">
             {errors.root && <p className="text-danger">{errors.root.message}</p>}
           </div>
-          <Button type="submit" variant="navy" size="dashboard" className="w-full" disabled={isSubmitting}>
+          <Button type="submit" variant="primary" size="dashboard" className="w-full" disabled={isSubmitting}>
             {isSubmitting ? 'Signing in…' : 'Sign in'}
           </Button>
         </form>

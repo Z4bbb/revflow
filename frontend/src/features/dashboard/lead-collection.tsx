@@ -45,11 +45,11 @@ export function LeadTable({ leads, sort, dir, onSort }: Props) {
   const leadLink = useLeadLink()
 
   return (
-    <div className="rounded-control border border-line bg-white">
+    <div className="overflow-x-auto rounded-panel border border-line bg-white">
       <table className="w-full border-collapse text-left">
         <caption className="sr-only">Leads</caption>
         <thead>
-          <tr className="border-b border-line text-meta">
+          <tr className="bg-mist text-meta text-deep">
             {leadColumns.map((column) => {
               const active = column.sort === sort
               const Icon = !active ? ArrowUpDown : dir === 'asc' ? ArrowUp : ArrowDown
@@ -57,13 +57,13 @@ export function LeadTable({ leads, sort, dir, onSort }: Props) {
                 <th
                   key={column.title}
                   scope="col"
-                  className={`px-3 py-1 font-semibold ${column.className ?? ''}`}
+                  className={`px-3 py-1.5 font-semibold first:pl-5 last:pr-5 ${column.className ?? ''}`}
                   aria-sort={active ? (dir === 'asc' ? 'ascending' : 'descending') : undefined}
                 >
                   {column.sort ? (
                     <button
                       type="button"
-                      className="inline-flex min-h-10 items-center gap-1 rounded-control font-semibold hover:text-link"
+                      className="inline-flex min-h-10 items-center gap-1 rounded-control font-semibold hover:text-deep-link"
                       onClick={() => column.sort && onSort(column.sort)}
                     >
                       {column.title}
@@ -71,7 +71,7 @@ export function LeadTable({ leads, sort, dir, onSort }: Props) {
                         size={16}
                         strokeWidth={1.75}
                         aria-hidden="true"
-                        className={active ? '' : 'text-slate'}
+                        className={active ? '' : 'text-deep-link'}
                       />
                     </button>
                   ) : (
@@ -85,7 +85,7 @@ export function LeadTable({ leads, sort, dir, onSort }: Props) {
         <tbody>
           {leads.map((lead) => (
             <tr key={lead.submissionId} className="h-12 border-b border-line last:border-0 hover:bg-row-hover">
-              <th scope="row" className="px-3 py-2 font-normal break-words">
+              <th scope="row" className="pr-3 pl-5 py-2 font-normal break-words">
                 <Link {...leadLink(lead)} className={`font-semibold ${textLink}`}>
                   {lead.companyName}
                 </Link>
@@ -96,7 +96,7 @@ export function LeadTable({ leads, sort, dir, onSort }: Props) {
                   </span>
                 )}
               </th>
-              <td className="hidden px-3 py-2 xl:table-cell">{category(lead)}</td>
+              <td className="hidden px-3 py-2 min-[87.5rem]:whitespace-nowrap xl:table-cell">{category(lead)}</td>
               <td className="px-3 py-2">
                 <PriorityBadge priority={lead.priority} />
               </td>
@@ -104,13 +104,13 @@ export function LeadTable({ leads, sort, dir, onSort }: Props) {
                 <Score score={lead.score} />
               </td>
               <td className="px-3 py-2">{lead.needsReview && <ReviewBadge />}</td>
-              <td className="hidden px-3 py-2 xl:table-cell">
+              <td className="hidden px-3 py-2 min-[87.5rem]:whitespace-nowrap xl:table-cell">
                 {lead.budgetRange ? budgetLabels[lead.budgetRange] : 'Not given'}
               </td>
               <td className="hidden px-3 py-2 lg:table-cell">
                 <StatusBadge status={lead.status} />
               </td>
-              <td className="px-3 py-2 tabular-nums xl:whitespace-nowrap">{formatDateTime(lead.submittedAt)}</td>
+              <td className="py-2 pr-5 pl-3 tabular-nums xl:whitespace-nowrap">{formatDateTime(lead.submittedAt)}</td>
             </tr>
           ))}
         </tbody>
@@ -123,12 +123,12 @@ export function LeadList({ leads }: { leads: Lead[] }) {
   const leadLink = useLeadLink()
 
   return (
-    <ul className="divide-y divide-line rounded-control border border-line bg-white">
+    <ul className="divide-y divide-line overflow-hidden rounded-panel border border-line bg-white">
       {leads.map((lead) => (
         <li key={lead.submissionId}>
-          <Link {...leadLink(lead)} className="block px-4 py-3 hover:bg-row-hover">
-            <span className="flex items-start justify-between gap-3">
-              <span className="min-w-0 font-semibold break-words text-link">{lead.companyName}</span>
+          <Link {...leadLink(lead)} className="block px-4 py-3 hover:bg-row-hover focus-visible:-outline-offset-3">
+            <span className="flex flex-wrap items-start justify-between gap-x-3">
+              <span className="min-w-0 flex-1 basis-32 font-semibold break-words text-deep-link">{lead.companyName}</span>
               <PriorityBadge priority={lead.priority} />
             </span>
             <span className="block text-meta break-words text-slate">

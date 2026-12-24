@@ -46,7 +46,8 @@ export function LeadsPage() {
   const [params, setParams] = useSearchParams()
   const [clearCount, setClearCount] = useState(0)
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const isWide = useMediaQuery('(min-width: 768px)')
+  // In rem, so that a large browser font size gets the list instead of a table that does not fit.
+  const isWide = useMediaQuery('(min-width: 48rem)')
   const searchRef = useRef<HTMLInputElement>(null)
   const query = parseLeadQuery(params)
 
@@ -80,46 +81,48 @@ export function LeadsPage() {
       <PageHeader title="Leads" updatedAt={leads.loadedAt} />
       <RefreshNotice resource={leads} what="leads" />
 
-      <fieldset
-        disabled={!leads.data}
-        className="grid min-w-0 gap-3 md:grid-cols-4 xl:grid-cols-6"
-      >
-        <legend className="sr-only">Search and filter leads</legend>
-        <div className="md:col-span-4 xl:col-span-2">
-          <SearchField
-            value={query.q}
-            onSearch={search}
-            clearCount={clearCount}
-            disabled={!leads.data}
-            inputRef={searchRef}
-          />
-        </div>
-        {isWide ? (
-          <FilterSelects query={query} onChange={change} />
-        ) : (
-          <>
-            <Button
-              variant="secondary"
-              size="dashboard"
-              aria-expanded={filtersOpen}
-              onClick={() => setFiltersOpen((open) => !open)}
-            >
-              <SlidersHorizontal size={16} strokeWidth={1.75} aria-hidden="true" />
-              Filters{activeCount > 0 && ` (${activeCount} active)`}
-            </Button>
-            {filtersOpen && <FilterSelects query={query} onChange={change} />}
-            <Select
-              label="Sort by"
-              value={`${query.sort}:${query.dir}`}
-              options={[...sortOptions]}
-              onChange={(value) => {
-                const [sort = null, dir = null] = value.split(':')
-                change({ sort, dir })
-              }}
+      <Panel>
+        <fieldset
+          disabled={!leads.data}
+          className="grid min-w-0 gap-3 md:grid-cols-4 xl:grid-cols-6"
+        >
+          <legend className="sr-only">Search and filter leads</legend>
+          <div className="md:col-span-4 xl:col-span-2">
+            <SearchField
+              value={query.q}
+              onSearch={search}
+              clearCount={clearCount}
+              disabled={!leads.data}
+              inputRef={searchRef}
             />
-          </>
-        )}
-      </fieldset>
+          </div>
+          {isWide ? (
+            <FilterSelects query={query} onChange={change} />
+          ) : (
+            <>
+              <Button
+                variant="secondary"
+                size="dashboard"
+                aria-expanded={filtersOpen}
+                onClick={() => setFiltersOpen((open) => !open)}
+              >
+                <SlidersHorizontal size={16} strokeWidth={1.75} aria-hidden="true" />
+                Filters{activeCount > 0 && ` (${activeCount} active)`}
+              </Button>
+              {filtersOpen && <FilterSelects query={query} onChange={change} />}
+              <Select
+                label="Sort by"
+                value={`${query.sort}:${query.dir}`}
+                options={[...sortOptions]}
+                onChange={(value) => {
+                  const [sort = null, dir = null] = value.split(':')
+                  change({ sort, dir })
+                }}
+              />
+            </>
+          )}
+        </fieldset>
+      </Panel>
 
       <div className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2">
         <output>

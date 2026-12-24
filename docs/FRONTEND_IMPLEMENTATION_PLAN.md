@@ -86,7 +86,7 @@ If time runs short, cut in this order: photos, column sorting by company, the se
 | ID | Criterion |
 |---|---|
 | W1 | All seven sections appear in order, with one `h1` and an `h2` for every later section |
-| W2 | "Get a quote" in the header and "Send us your list" in the hero bring the form heading into view, not covered by the header, and moves focus to it |
+| W2 | "Request a quote" in the header and in the hero bring the form heading into view, not covered by the header, and moves focus to it |
 | W3 | At 375 x 667, the hero heading and button are visible without scrolling |
 | W4 | The mobile menu opens and closes by touch and keyboard, and Escape returns focus to its button |
 | W5 | No page element looks clickable without being so, and there is no cart, account, price or product page |

@@ -97,12 +97,12 @@ frontend/
         site-header.tsx        Navigation and mobile menu
         hero.tsx
         product-categories.tsx
-        why-northstar.tsx
+        company-section.tsx
         how-it-works.tsx
         quote-section.tsx      Introduction and form
         site-footer.tsx
         photo.tsx              Responsive image markup
-        wordmark.tsx, layout.ts, section-navigation.ts
+        wordmark.tsx, photo-credits.tsx, product-groups.ts, layout.ts, section-navigation.ts
       lead-form/
         lead-form.tsx          Fields and layout
         form-field.tsx         Label, help, control, error wiring

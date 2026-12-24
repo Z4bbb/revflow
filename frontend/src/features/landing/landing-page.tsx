@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router'
+import { CompanySection } from './company-section'
 import { Hero } from './hero'
 import { HowItWorks } from './how-it-works'
 import { ProductCategories } from './product-categories'
@@ -7,7 +8,6 @@ import { QuoteSection } from './quote-section'
 import { goToSection } from './section-navigation'
 import { SiteFooter } from './site-footer'
 import { SiteHeader } from './site-header'
-import { WhyNorthstar } from './why-northstar'
 
 export function LandingPage() {
   const { hash, key } = useLocation()
@@ -19,11 +19,11 @@ export function LandingPage() {
   }, [hash, key])
 
   return (
-    <div className="on-flood text-body">
-      <title>Northstar Office Supply | Furniture, supplies and equipment</title>
+    <div className="public-site text-body">
+      <title>Northstar Office Supply | Office furniture, supplies and equipment for businesses</title>
       <Link
         to="#main"
-        className="sr-only z-30 rounded-control bg-white text-link focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:px-4 focus:py-3"
+        className="sr-only z-30 rounded-control bg-white text-deep-link focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:px-4 focus:py-3"
       >
         Skip to main content
       </Link>
@@ -31,7 +31,7 @@ export function LandingPage() {
       <main id="main">
         <Hero />
         <ProductCategories />
-        <WhyNorthstar />
+        <CompanySection />
         <HowItWorks />
         <QuoteSection />
       </main>

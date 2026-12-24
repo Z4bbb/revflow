@@ -24,7 +24,7 @@ It is **not** a CRM. It is read-only in v1 (D4): sales staff edit contacts, mana
 
 **Frame**
 
-- From 1024 px: a 220 px white sidebar with the wordmark and three links (Overview, Leads, Automation activity). Lead details is reached from a list, and keeps "Leads" highlighted.
+- From 1024 px: a 220 px `deep` sidebar with the wordmark and three links (Overview, Leads, Automation activity). Lead details is reached from a list, and keeps "Leads" highlighted.
 - Below 1024 px: a top bar with the wordmark and the same three links in a row. Three links fit at 360 px with the last shortened to "Activity", so no hidden menu is needed.
 - Every page has a header with its title, "Updated 10:42", and a "Refresh" button.
 - The active link has `aria-current="page"`.
@@ -67,7 +67,7 @@ Labels for `budgetRange`, `timeline` and `companySize` match the [quote form](WE
 
 **Order on the page**
 
-1. **Attention strip**, only when there is something to act on: "3 leads need review" and "2 automation runs failed", each linking to the filtered list. When both are zero, the strip is absent.
+1. **Attention strip**, only when there is something to act on: "3 leads need review" and "2 automation runs failed", each with one line saying what to do and linking to the filtered list. These two blocks are the strongest thing on the page, because nothing else on it asks for an action. When both are zero, the strip is absent.
 2. **Four metrics** in one row, sharing one bordered panel with dividers.
 3. **Recent submissions** (8 columns) beside **Leads by priority** (4 columns).
 4. **Recent automation activity**.
@@ -90,18 +90,18 @@ The brief did not list needs review as a metric. It is added as the attention st
 ### Leads by priority
 
 - **Question:** how much of the workload is worth acting on first?
-- **Form:** four horizontal bars in fixed order (High, Medium, Low, Not scored), each with its label and count as text. One color, `navy`, with `control` grey for Not scored. Bars start at a shared baseline, so lengths compare directly, which a donut makes harder.
+- **Form:** four horizontal bars in fixed order (High, Medium, Low, Not scored), each with its label and count as text. One color, `blue`, with `control` grey for Not scored. Bars start at a shared baseline, so lengths compare directly, which a donut makes harder.
 - "Not scored" appears only when it is above zero.
 - Built with HTML and CSS. Each row links to the filtered list, and the visible text means that no tooltip or separate table is needed.
 - This is the only chart in the product.
 
 ### Recent submissions
 
-The five newest leads: company, AI category, priority, review badge, received time. Each links to its details. Ends with "View all leads".
+The five newest leads: company, AI category, priority, review badge, received time. Each links to its details. "View all leads" is beside the heading.
 
 ### Recent automation activity
 
-The five newest runs: status, lead, failed step if any, time. Ends with "View all activity".
+The five newest runs: status, lead, failed step if any, time. "View all activity" is beside the heading.
 
 ### States
 
@@ -167,7 +167,7 @@ Newest first is the default because it matches what people expect of an incoming
 
 ### Small screens
 
-Below 768 px each lead becomes a list item: company and priority on the first line, name and AI category on the second, then review and failed badges, score and received time. The whole item is one link. Sorting moves into a "Sort by" select. Filters collapse under a "Filters" button that shows how many are active; search stays visible.
+Below 768 px (48 rem, so a larger browser font size switches earlier) each lead becomes a list item: company and priority on the first line, name and AI category on the second, then review and failed badges, score and received time. The whole item is one link. Sorting moves into a "Sort by" select. Filters collapse under a "Filters" button that shows how many are active; search stays visible.
 
 The table and the list are two layouts of the same data. Only one is in the page at a time, so a screen reader does not read both.
 
@@ -175,7 +175,7 @@ The table and the list are two layouts of the same data. Only one is in the page
 
 **Purpose:** everything needed to act on one lead, with a clear line between what the customer said, what the AI estimated and what the rules calculated.
 
-**Header:** company name (`h1`), person's name, priority badge, review badge, received time, and the "Open in HubSpot" link.
+**Header:** company name (`h1`), person's name, priority badge, review badge, received time, and "Open in HubSpot" as the only filled button, because edits and decisions happen there.
 
 "Open in HubSpot" uses `hubspotUrl`. When it is null, the page shows the text "HubSpot link not available" and no disabled button.
 

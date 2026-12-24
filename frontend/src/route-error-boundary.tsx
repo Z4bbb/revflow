@@ -17,7 +17,7 @@ export class RouteErrorBoundary extends Component<Props, State> {
     return (
       <main className="mx-auto max-w-xl px-4 py-24" role="alert">
         <title>Something went wrong</title>
-        <h1 className="text-page-lg font-semibold">This page could not be shown</h1>
+        <h1 className="display text-section text-deep">This page could not be shown</h1>
         <p className="mt-3 mb-6 text-body text-slate">Reloading usually fixes this.</p>
         <Button variant="secondary" size="public" onClick={() => window.location.reload()}>
           Reload the page

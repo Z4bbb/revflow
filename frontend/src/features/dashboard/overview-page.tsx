@@ -1,6 +1,6 @@
-import { CircleAlert, Flag } from 'lucide-react'
+import { ArrowRight, CircleAlert, Flag } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Link, useOutletContext } from 'react-router'
+import { Link, useOutletContext, type LinkProps } from 'react-router'
 import { categoryLabels, failedStepLabels } from '../../lib/labels'
 import type { Lead } from '../../schemas/lead'
 import { PriorityBadge, ReviewBadge, StatusBadge } from './badges'
@@ -35,11 +35,11 @@ function Metric({
 }) {
   return (
     <li className="bg-white p-4 lg:p-5">
-      <Link to={to} className="group block rounded-control">
-        <span className="block text-meta font-semibold text-link group-hover:underline">
+      <Link to={to} className="group block rounded-soft">
+        <span className="block text-meta font-semibold text-deep-link group-hover:underline">
           {label}
         </span>
-        <span className="block text-metric font-semibold tabular-nums lg:text-metric-lg">
+        <span className="display mt-1 block text-metric text-deep tabular-nums lg:text-metric-lg">
           {value}
         </span>
       </Link>
@@ -55,7 +55,7 @@ function Metrics({ leads, now }: { leads: Lead[]; now: number }) {
   return (
     <>
       {/* One bordered panel; the 1 px gaps show the line color as dividers. */}
-      <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-control border border-line bg-line md:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-panel border border-line bg-line md:grid-cols-4">
         <Metric label="Total leads" value={metrics.total} to={to('/leads')} />
         <Metric
           label="New leads (last 7 days)"
@@ -84,7 +84,9 @@ function Metrics({ leads, now }: { leads: Lead[]; now: number }) {
 
       <div className="grid gap-4 lg:grid-cols-12 lg:items-start">
         <Panel className="lg:col-span-8">
-          <PanelHeading>Recent submissions</PanelHeading>
+          <PanelHeading tag={leads.length > 0 && <ViewAll to={to('/leads')}>View all leads</ViewAll>}>
+            Recent submissions
+          </PanelHeading>
           <RecentLeads leads={newestFirst(leads).slice(0, 5)} />
         </Panel>
         <Panel className="lg:col-span-4">
@@ -93,6 +95,14 @@ function Metrics({ leads, now }: { leads: Lead[]; now: number }) {
         </Panel>
       </div>
     </>
+  )
+}
+
+function ViewAll({ to, children }: { to: LinkProps['to']; children: ReactNode }) {
+  return (
+    <Link to={to} className={`font-semibold ${textLink}`}>
+      {children}
+    </Link>
   )
 }
 
@@ -129,9 +139,6 @@ function RecentLeads({ leads }: { leads: Lead[] }) {
           </li>
         ))}
       </ul>
-      <Link to={to('/leads')} className={`mt-2 inline-block py-2 ${textLink}`}>
-        View all leads
-      </Link>
     </>
   )
 }
@@ -160,7 +167,9 @@ function RecentActivity({ leads, runs }: DashboardData) {
                 key={run.submissionId}
                 className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2"
               >
-                <StatusBadge status={run.status} />
+                <span className="w-28 shrink-0">
+                  <StatusBadge status={run.status} />
+                </span>
                 <span className="min-w-0 flex-1 basis-48 break-words">
                   {found.lead ? (
                     <Link to={to(`/leads/${run.submissionId}`)} className={textLink}>
@@ -183,15 +192,37 @@ function RecentActivity({ leads, runs }: DashboardData) {
             )
           })}
       </ul>
-      <Link to={to('/activity')} className={`mt-2 inline-block py-2 ${textLink}`}>
-        View all activity
-      </Link>
     </>
   )
 }
 
-const attentionLink =
-  'inline-flex min-h-11 items-center gap-2 rounded-control px-3 font-semibold hover:underline lg:min-h-10'
+const attentionBlock = 'flex flex-1 basis-72 items-center gap-3 rounded-panel px-4 py-4 lg:px-5'
+
+/** The largest thing on the page, because it is the only part that asks for an action. */
+function AttentionLink({
+  to,
+  Icon,
+  className,
+  title,
+  children,
+}: {
+  to: LinkProps['to']
+  Icon: typeof Flag
+  className: string
+  title: string
+  children: ReactNode
+}) {
+  return (
+    <Link to={to} className={`group ${attentionBlock} ${className}`}>
+      <Icon size={24} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
+      <span className="min-w-0 flex-1">
+        <span className="display block text-page group-hover:underline">{title}</span>{' '}
+        <span className="mt-1 block">{children}</span>
+      </span>
+      <ArrowRight size={20} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
+    </Link>
+  )
+}
 
 export function OverviewPage() {
   const { leads, runs } = useOutletContext<DashboardData>()
@@ -212,27 +243,29 @@ export function OverviewPage() {
       <RefreshNotice resource={runs} what="activity" />
 
       {(needsReview > 0 || failed > 0 || runsUnknown) && (
-        <section aria-label="Needs attention" className="flex flex-wrap gap-2">
+        <section aria-label="Needs attention" className="flex flex-wrap gap-4">
           {needsReview > 0 && (
-            <Link
+            <AttentionLink
               to={to('/leads', { show: 'review' })}
-              className={`${attentionLink} bg-review-tint text-review`}
+              Icon={Flag}
+              className="bg-review-tint text-review"
+              title={`${plural(needsReview, 'lead needs', 'leads need')} review`}
             >
-              <Flag size={16} strokeWidth={1.75} aria-hidden="true" />
-              {plural(needsReview, 'lead needs', 'leads need')} review
-            </Link>
+              Read the inquiry, then decide in HubSpot.
+            </AttentionLink>
           )}
           {failed > 0 && (
-            <Link
+            <AttentionLink
               to={to('/activity', { status: 'failed' })}
-              className={`${attentionLink} bg-danger-tint text-danger`}
+              Icon={CircleAlert}
+              className="bg-danger-tint text-danger"
+              title={`${plural(failed, 'automation run')} failed`}
             >
-              <CircleAlert size={16} strokeWidth={1.75} aria-hidden="true" />
-              {plural(failed, 'automation run')} failed
-            </Link>
+              See which step stopped.
+            </AttentionLink>
           )}
           {runsUnknown && (
-            <p className={`${attentionLink} border border-control bg-white hover:no-underline`}>
+            <p className={`${attentionBlock} border border-control bg-white font-semibold`}>
               Failed automation runs could not be counted
             </p>
           )}
@@ -255,7 +288,11 @@ export function OverviewPage() {
       )}
 
       <Panel>
-        <PanelHeading>Recent automation activity</PanelHeading>
+        <PanelHeading
+          tag={!!runs.data?.length && <ViewAll to={to('/activity')}>View all activity</ViewAll>}
+        >
+          Recent automation activity
+        </PanelHeading>
         <RecentActivity leads={leads} runs={runs} />
       </Panel>
     </>

@@ -2,8 +2,8 @@ import { useEffect, useState, type Ref } from 'react'
 import { categoryLabels, priorityLabels } from '../../lib/labels'
 import { categoryFilters, priorityFilters, statusFilters, type LeadQuery } from './lead-query'
 
-export const selectClasses =
-  'min-h-11 w-full rounded-control border border-control bg-white px-2 text-field disabled:text-slate lg:min-h-10'
+const fieldClasses =
+  'min-h-11 w-full rounded-soft border border-control bg-white text-field disabled:text-slate lg:min-h-10'
 
 export function Select({
   label,
@@ -20,7 +20,7 @@ export function Select({
     <label className="block">
       <span className="mb-1 block text-meta font-semibold">{label}</span>
       <select
-        className={selectClasses}
+        className={`${fieldClasses} select-chevron pr-9 pl-3`}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
@@ -90,7 +90,7 @@ export function SearchField({
         id="lead-search"
         ref={inputRef}
         type="search"
-        className={selectClasses}
+        className={`${fieldClasses} px-3`}
         value={text}
         disabled={disabled}
         aria-describedby="lead-search-help"

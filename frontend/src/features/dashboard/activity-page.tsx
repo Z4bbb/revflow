@@ -58,13 +58,13 @@ type ViewProps = { runs: AutomationRun[]; leads: DashboardData['leads'] }
 
 function RunTable({ runs, leads }: ViewProps) {
   return (
-    <div className="rounded-control border border-line bg-white">
+    <div className="overflow-x-auto rounded-panel border border-line bg-white">
       <table className="w-full border-collapse text-left">
         <caption className="sr-only">Automation runs, newest first</caption>
         <thead>
-          <tr className="border-b border-line text-meta">
+          <tr className="bg-mist text-meta text-deep">
             {headings.map((heading) => (
-              <th key={heading} scope="col" className="px-3 py-3 font-semibold">
+              <th key={heading} scope="col" className="px-3 py-3 font-semibold first:pl-5 last:pr-5">
                 {heading}
               </th>
             ))}
@@ -76,7 +76,7 @@ function RunTable({ runs, leads }: ViewProps) {
               key={run.submissionId}
               className="h-12 border-b border-line align-top last:border-0 hover:bg-row-hover"
             >
-              <td className="px-3 py-3 whitespace-nowrap tabular-nums">{formatDateTime(run.submittedAt)}</td>
+              <td className="py-3 pr-3 pl-5 whitespace-nowrap tabular-nums">{formatDateTime(run.submittedAt)}</td>
               <th scope="row" className="px-3 py-3 font-normal break-words">
                 <LeadCell run={run} leads={leads} />
               </th>
@@ -87,7 +87,7 @@ function RunTable({ runs, leads }: ViewProps) {
               <td className="px-3 py-3 break-words">
                 <Details run={run} />
               </td>
-              <td className="px-3 py-3 text-meta break-words">{run.executionId ?? '–'}</td>
+              <td className="py-3 pr-5 pl-3 text-meta break-words xl:whitespace-nowrap">{run.executionId ?? '–'}</td>
             </tr>
           ))}
         </tbody>
@@ -98,7 +98,7 @@ function RunTable({ runs, leads }: ViewProps) {
 
 function RunList({ runs, leads }: ViewProps) {
   return (
-    <ul className="divide-y divide-line rounded-control border border-line bg-white">
+    <ul className="divide-y divide-line rounded-panel border border-line bg-white">
       {runs.map((run) => (
         <li key={run.submissionId} className="space-y-1 px-4 py-3 break-words">
           <p className="flex flex-wrap items-center justify-between gap-2">
@@ -124,7 +124,8 @@ function RunList({ runs, leads }: ViewProps) {
 export function ActivityPage() {
   const { leads, runs } = useOutletContext<DashboardData>()
   const [params, setParams] = useSearchParams()
-  const isWide = useMediaQuery('(min-width: 768px)')
+  // In rem, so that a large browser font size gets the list instead of a table that does not fit.
+  const isWide = useMediaQuery('(min-width: 48rem)')
   const query = parseRunQuery(params)
   const matches = runs.data ? filterRuns(runs.data, query.status) : []
   const { rows, page, pageCount } = paginate(matches, query.page)

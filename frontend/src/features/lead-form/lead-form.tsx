@@ -20,9 +20,12 @@ import { useLeadSubmission } from './use-lead-submission'
 
 const input = 'h-12'
 const select = 'select-chevron h-12 disabled:text-ink disabled:opacity-100'
+// From lg each answer has its own row, so a control is only as wide as its answer needs.
+const short = 'lg:max-w-[20rem]'
+const long = 'lg:max-w-[28rem]'
 // Two short fields share a row between sm and lg. Elsewhere each has its own ruled row.
 const pair = 'max-sm:divide-y max-sm:divide-line sm:max-lg:grid sm:max-lg:grid-cols-2 sm:max-lg:gap-x-4 lg:divide-y lg:divide-line'
-const legend = 'display w-full border-b-[3px] border-navy pt-8 pb-2 text-section text-navy'
+const legend = 'display w-full border-b-2 border-deep pt-10 pb-2 text-page-lg text-deep'
 const rows = 'divide-y divide-line'
 
 function options(labels: Record<string, string>, placeholder: string) {
@@ -76,7 +79,7 @@ export function LeadForm({ onRestart }: { onRestart: () => void }) {
   return (
     <>
       {intakeIsSample && (
-        <p className="mb-4 border-l-[6px] border-navy bg-white px-4 py-3 text-field font-semibold text-navy">
+        <p className="mb-4 rounded-soft border-l-[6px] border-blue bg-white px-4 py-3 text-field font-semibold text-deep">
           Demo: this form is not connected yet. Nothing you enter is sent.
         </p>
       )}
@@ -116,7 +119,7 @@ export function LeadForm({ onRestart }: { onRestart: () => void }) {
                     {...field}
                     {...register('customer_inquiry_category')}
                     disabled={sending}
-                    className={`${field.className} ${select}`}
+                    className={`${field.className} ${select} ${short}`}
                   >
                     {options(customerCategoryLabels, 'Select a type')}
                   </select>
@@ -134,7 +137,7 @@ export function LeadForm({ onRestart }: { onRestart: () => void }) {
                       {...field}
                       {...register('budgetRange')}
                       disabled={sending}
-                      className={`${field.className} ${select}`}
+                      className={`${field.className} ${select} ${short}`}
                     >
                       {options(budgetLabels, 'Select a range')}
                     </select>
@@ -146,7 +149,7 @@ export function LeadForm({ onRestart }: { onRestart: () => void }) {
                       {...field}
                       {...register('timeline')}
                       disabled={sending}
-                      className={`${field.className} ${select}`}
+                      className={`${field.className} ${select} ${short}`}
                     >
                       {options(timelineLabels, 'Select a timeframe')}
                     </select>
@@ -170,7 +173,7 @@ export function LeadForm({ onRestart }: { onRestart: () => void }) {
                       // oxlint-disable-next-line jsx-a11y/autocomplete-valid
                       autoComplete="given-name"
                       readOnly={sending}
-                      className={`${field.className} ${input}`}
+                      className={`${field.className} ${input} ${short}`}
                     />
                   )}
                 </FormField>
@@ -184,7 +187,7 @@ export function LeadForm({ onRestart }: { onRestart: () => void }) {
                       // oxlint-disable-next-line jsx-a11y/autocomplete-valid
                       autoComplete="family-name"
                       readOnly={sending}
-                      className={`${field.className} ${input}`}
+                      className={`${field.className} ${input} ${short}`}
                     />
                   )}
                 </FormField>
@@ -205,7 +208,7 @@ export function LeadForm({ onRestart }: { onRestart: () => void }) {
                       autoComplete="email"
                       placeholder="name@company.com"
                       readOnly={sending}
-                      className={`${field.className} ${input}`}
+                      className={`${field.className} ${input} ${long}`}
                     />
                   )}
                 </FormField>
@@ -222,7 +225,7 @@ export function LeadForm({ onRestart }: { onRestart: () => void }) {
                       type="tel"
                       autoComplete="tel"
                       readOnly={sending}
-                      className={`${field.className} ${input}`}
+                      className={`${field.className} ${input} ${short}`}
                     />
                   )}
                 </FormField>
@@ -241,7 +244,7 @@ export function LeadForm({ onRestart }: { onRestart: () => void }) {
                       type="text"
                       autoComplete="organization"
                       readOnly={sending}
-                      className={`${field.className} ${input}`}
+                      className={`${field.className} ${input} ${long}`}
                     />
                   )}
                 </FormField>
@@ -251,7 +254,7 @@ export function LeadForm({ onRestart }: { onRestart: () => void }) {
                       {...field}
                       {...register('companySize')}
                       disabled={sending}
-                      className={`${field.className} ${select}`}
+                      className={`${field.className} ${select} ${short}`}
                     >
                       {options(companySizeLabels, 'Select a size')}
                     </select>
@@ -261,7 +264,7 @@ export function LeadForm({ onRestart }: { onRestart: () => void }) {
             </div>
           </fieldset>
 
-          <div className="border-t-[3px] border-navy pt-6">
+          <div className="border-t-2 border-deep pt-6">
             <p className="max-w-prose text-meta text-slate">
               We use these details to respond to your request. Software helps us sort requests, and a
               person reviews them before we reply.
@@ -269,7 +272,7 @@ export function LeadForm({ onRestart }: { onRestart: () => void }) {
             {/* Always in the page, so that screen readers notice text arriving in it. */}
             <div role="alert">
               {formMessage && (
-                <p className="mt-4 rounded-control border border-danger bg-danger-tint px-4 py-3 text-field text-danger">
+                <p className="mt-4 rounded-soft border border-danger bg-danger-tint px-4 py-3 text-field text-danger">
                   {formMessage}
                 </p>
               )}
@@ -277,7 +280,7 @@ export function LeadForm({ onRestart }: { onRestart: () => void }) {
             {/* aria-disabled, not disabled: the button keeps keyboard focus while sending. */}
             <Button
               type="submit"
-              variant="navy"
+              variant="sun"
               size="public"
               aria-disabled={sending || undefined}
               className="mt-5 min-h-14 w-full text-group sm:w-auto sm:min-w-72"

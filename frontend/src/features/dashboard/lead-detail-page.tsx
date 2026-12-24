@@ -2,6 +2,7 @@ import { ArrowLeft, ExternalLink } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, useLocation, useOutletContext, useParams } from 'react-router'
 import { dashboardIsSample } from '../../api/config'
+import { buttonClasses } from '../../components/button-styles'
 import {
   budgetLabels,
   categoryLabels,
@@ -148,7 +149,7 @@ function Assessment({ lead }: { lead: Lead }) {
   return (
     <>
       <p className="flex flex-wrap items-center gap-3">
-        <span className="text-metric font-semibold tabular-nums">{lead.score} of 100</span>
+        <span className="display text-metric text-deep tabular-nums">{lead.score} of 100</span>
         <PriorityBadge priority={lead.priority} />
       </p>
       {/* The strings are shown as provided. The browser never calculates a score. */}
@@ -224,37 +225,40 @@ export function LeadDetailPage() {
   return (
     <>
       {back}
-      <PageHeader title={lead.companyName} updatedAt={leads.loadedAt}>
-        <p className="mt-1 break-words">
-          {lead.firstName} {lead.lastName}
-        </p>
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <PriorityBadge priority={lead.priority} />
-          {lead.needsReview && <ReviewBadge />}
-          <span className="text-meta text-slate">
-            Received {formatDateTime(lead.submittedAt)}
-          </span>
-          {lead.hubspotUrl ? (
+      <Panel>
+        <PageHeader title={lead.companyName} updatedAt={leads.loadedAt}>
+          <p className="mt-1 text-field break-words">
+            {lead.firstName} {lead.lastName}
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <PriorityBadge priority={lead.priority} />
+            {lead.needsReview && <ReviewBadge />}
+            <span className="text-meta text-slate">
+              Received {formatDateTime(lead.submittedAt)}
+            </span>
+            {!lead.hubspotUrl && (
+              <span className="text-meta text-slate">HubSpot link not available</span>
+            )}
+          </div>
+          {lead.hubspotUrl && (
             <a
               href={lead.hubspotUrl}
               target="_blank"
               rel="noreferrer"
-              className={`inline-flex items-center gap-1 ${textLink}`}
+              className={`mt-4 ${buttonClasses('primary', 'dashboard')}`}
             >
               Open in HubSpot
               <ExternalLink size={16} strokeWidth={1.75} aria-hidden="true" />
               <span className="sr-only">(opens in a new tab)</span>
             </a>
-          ) : (
-            <span className="text-meta text-slate">HubSpot link not available</span>
           )}
-        </div>
-      </PageHeader>
+        </PageHeader>
+      </Panel>
       <RefreshNotice resource={leads} what="leads" />
       <RefreshNotice resource={runs} what="activity" />
 
       {lead.needsReview && (
-        <div className="rounded-control bg-review-tint px-4 py-3 text-review">
+        <div className="rounded-panel bg-review-tint px-4 py-4 lg:px-5 text-review">
           {lead.reviewReason && (
             <p className="font-semibold">{reviewReasonLabels[lead.reviewReason]}.</p>
           )}

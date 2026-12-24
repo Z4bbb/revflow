@@ -17,14 +17,14 @@ export function PriorityBars({ counts }: { counts: Record<Priority | 'not-scored
         <li key={key}>
           <Link
             to={to('/leads', { priority: key })}
-            className="grid min-h-11 grid-cols-[5.5rem_1fr_2.5rem] items-center gap-2 rounded-control px-1 hover:bg-row-hover"
+            className="grid min-h-11 grid-cols-[5.5rem_1fr_2.5rem] items-center gap-2 rounded-soft px-2 hover:bg-row-hover"
           >
-            <span className="text-link">
+            <span className="text-deep-link">
               {key === 'not-scored' ? 'Not scored' : priorityLabels[key]}
             </span>
-            <span aria-hidden="true" className="h-3">
+            <span aria-hidden="true" className="h-3.5">
               <span
-                className={`block h-full ${key === 'not-scored' ? 'bg-control' : 'bg-navy'}`}
+                className={`block h-full rounded-r-full ${key === 'not-scored' ? 'bg-control' : 'bg-blue'}`}
                 style={{ width: `${(counts[key] / largest) * 100}%` }}
               />
             </span>

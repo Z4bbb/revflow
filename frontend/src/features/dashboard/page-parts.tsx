@@ -10,7 +10,7 @@ import type { Resource } from './use-resource'
 // Small pieces that every dashboard page uses.
 
 // The padding makes a bigger touch target without moving inline text.
-export const textLink = 'py-1 text-link underline-offset-2 hover:underline'
+export const textLink = 'py-1 text-deep-link underline-offset-2 hover:underline'
 
 export function PageHeader({
   title,
@@ -30,14 +30,14 @@ export function PageHeader({
       <div className="min-w-0">
         <h1
           tabIndex={-1}
-          className="text-page font-semibold break-words lg:text-page-lg"
+          className="display text-page-lg text-deep lg:text-section"
         >
           {title}
         </h1>
         {children}
       </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <p className="text-meta text-slate">
+      <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 sm:w-auto">
+        <p className="flex-1 basis-40 text-meta text-slate sm:flex-none sm:basis-auto">
           {updatedAt ? `Updated ${formatTime(updatedAt)} · ` : ''}Times in Asia/Manila
         </p>
         <Button
@@ -63,7 +63,7 @@ export function PageHeader({
 export function Panel({ className = '', children }: { className?: string; children: ReactNode }) {
   return (
     <section
-      className={`min-w-0 rounded-control border border-line bg-white p-4 lg:p-5 ${className}`}
+      className={`min-w-0 rounded-panel border border-line bg-white p-4 lg:p-5 ${className}`}
     >
       {children}
     </section>
@@ -72,8 +72,8 @@ export function Panel({ className = '', children }: { className?: string; childr
 
 export function PanelHeading({ children, tag }: { children: ReactNode; tag?: ReactNode }) {
   return (
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-      <h2 className="text-group font-semibold">{children}</h2>
+    <div className="mb-3 flex min-h-8 flex-wrap items-center justify-between gap-2">
+      <h2 className="display text-group text-deep">{children}</h2>
       {tag}
     </div>
   )
@@ -81,7 +81,7 @@ export function PanelHeading({ children, tag }: { children: ReactNode; tag?: Rea
 
 export function ErrorPanel({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div role="alert" className="rounded-control border border-line bg-white p-4 lg:p-5">
+    <div role="alert" className="rounded-panel border border-line bg-white p-4 lg:p-5">
       <p className="mb-3 text-danger">{message}</p>
       <Button
         variant="secondary"
@@ -107,7 +107,7 @@ export function RefreshNotice({ resource, what }: { resource: Resource<unknown>;
   return (
     <output className="block empty:mb-0!">
       {resource.failed && resource.loadedAt && (
-        <p className="rounded-control border border-control bg-white px-4 py-3">
+        <p className="rounded-soft border border-control bg-white px-4 py-3">
           Could not refresh. Showing {what} from {formatTime(resource.loadedAt)}.
         </p>
       )}

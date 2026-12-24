@@ -9,21 +9,18 @@
   --color-white: #ffffff;
   --color-ink: #1c2733;
   --color-slate: #52606d;
-  --color-navy: #16324f;
-  --color-navy-dark: #0e2338;
   --color-line: #d5d9de;
   --color-control: #74818e;
-  --color-link: #1f5fa8;
-  --color-marigold: #f4b63f;
-  --color-marigold-dark: #e3a32b;
-  --color-paper: #f7f5f0;
-  --color-kraft: #c9b594; /* public site surfaces only */
-  --color-surface: #f4f6f8;
-  --color-accent: #1f5fa8;
-  --color-accent-dark: #174a85;
-  --color-accent-tint: #e8f0f9;
-  --color-row-hover: #eef2f6;
-  --color-navy-tint: #dce6f0;
+  --color-sun: #fbe122;
+  --color-sun-dark: #f0d000; /* public site only */
+  --color-blue: #0077c8;
+  --color-sky: #05a6df; /* public site only, stripes only: too light for text or white text */
+  --color-deep: #003a61;
+  --color-deep-link: #005895;
+  --color-mist: #d4edfc;
+  /* Dashboard backgrounds and meanings. */
+  --color-surface: #f1f6fa;
+  --color-row-hover: #eef6fc;
   --color-grey-tint: #e9edf1;
   --color-review: #7a4a00;
   --color-review-tint: #fdf1dc;
@@ -53,9 +50,9 @@
   --text-section--line-height: 1.2;
   --text-section-lg: 2.125rem;
   --text-section-lg--line-height: 1.2;
-  --text-metric: 1.75rem;
+  --text-metric: 2rem;
   --text-metric--line-height: 1.1;
-  --text-metric-lg: 2rem;
+  --text-metric-lg: 2.5rem;
   --text-metric-lg--line-height: 1.1;
   --text-hero: 2.25rem;
   --text-hero--line-height: 1.1;
@@ -64,6 +61,8 @@
 
   --radius-*: initial;
   --radius-control: 4px;
+  --radius-soft: 10px;
+  --radius-panel: 16px;
   --shadow-*: initial;
 
   --font-typed: 'Courier New', Courier, monospace;
@@ -90,18 +89,14 @@
     cursor: pointer;
   }
   :focus-visible {
-    outline: 3px solid var(--color-link);
+    outline: 3px solid var(--color-deep);
     outline-offset: 2px;
-  }
-  /* The public page sits on marigold, kraft and paper, where link blue is too faint. */
-  .on-flood :focus-visible {
-    outline-color: var(--color-navy);
   }
   .on-dark :focus-visible {
     outline-color: var(--color-white);
   }
   /* Headings receive focus from code after navigation. They are not controls. */
-  :is(h1, h2)[tabindex='-1']:focus {
+  :is(h1, h2, h3)[tabindex='-1']:focus {
     outline: none;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -121,7 +116,7 @@
 /* Public site only. The dashboard does not use these classes. */
 @layer base {
   /* Keeps whatever is scrolled to or focused clear of the sticky header (4rem, then 5rem high). */
-  html:has(.on-flood) {
+  html:has(.public-site) {
     scroll-padding-block: 4.5rem 1.5rem;
     @media (min-width: 64rem) {
       scroll-padding-top: 5.5rem;
@@ -132,7 +127,7 @@
     }
   }
   /* Room for the label and help text above a field, and for the error below it. */
-  .on-flood :is(input, select, textarea) {
+  .public-site :is(input, select, textarea) {
     scroll-margin-block: 5.5rem 3rem;
   }
 }
@@ -140,27 +135,27 @@
 @layer components {
   .display {
     font-family: var(--font-heading);
-    font-weight: 800;
-    font-stretch: 75%;
-    line-height: 0.95;
-    letter-spacing: -0.012em;
+    font-weight: 700;
+    font-stretch: 100%;
+    line-height: 1.08;
+    letter-spacing: -0.015em;
     text-wrap: balance;
     overflow-wrap: break-word;
   }
   /* The vw ceilings keep long words inside a 320px screen when the browser font size is doubled. */
   .display-hero {
-    font-size: min(clamp(3.25rem, 1.25rem + 6.4vw, 7rem), 17vw);
+    font-size: min(clamp(2.125rem, 1.25rem + 2.8vw, 3.5rem), 11vw);
   }
   .display-section {
-    font-size: min(clamp(2.5rem, 1.5rem + 3.4vw, 4.5rem), 13.5vw);
+    font-size: min(clamp(2rem, 1.4rem + 2vw, 3rem), 11vw);
   }
   .display-entry {
-    font-size: min(clamp(2rem, 1.35rem + 2.2vw, 3.25rem), 11vw);
+    font-size: min(clamp(1.625rem, 1.25rem + 1.2vw, 2.25rem), 9.5vw);
   }
   .select-chevron {
     appearance: none;
     padding-right: 2.75rem;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'%3E%3Cpath d='M1 1l7 7 7-7' fill='none' stroke='%2316324f' stroke-width='2.5'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'%3E%3Cpath d='M1 1l7 7 7-7' fill='none' stroke='%23003a61' stroke-width='2.5'/%3E%3C/svg%3E");
     background-position: right 1rem center;
     background-repeat: no-repeat;
     background-size: 0.875rem;

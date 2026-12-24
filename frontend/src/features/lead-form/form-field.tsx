@@ -32,7 +32,7 @@ export function FormField({ name, label, required, help, error, footer, children
     // right. Below that, subgrid lines up the controls of two side-by-side fields.
     <div className="grid content-start py-5 sm:max-lg:row-span-2 sm:max-lg:grid-rows-subgrid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-x-6 xl:grid-cols-[15.5rem_minmax(0,1fr)]">
       <div className="pb-2 lg:pb-0">
-        <label htmlFor={id} className="block text-field leading-snug font-semibold text-navy lg:pt-3">
+        <label htmlFor={id} className="block text-field leading-snug font-semibold text-deep lg:pt-3">
           {label}
           {!required && <span className="font-normal text-slate"> (optional)</span>}
         </label>
@@ -46,7 +46,7 @@ export function FormField({ name, label, required, help, error, footer, children
         {children({
           id,
           // The ring thickens the error border to 2px without moving anything.
-          className: `block w-full min-w-0 rounded-control border bg-white px-3 text-field text-ink placeholder:text-slate ${
+          className: `block w-full min-w-0 rounded-soft border bg-white px-3 text-field text-ink placeholder:text-slate ${
             error ? 'border-danger ring-1 ring-danger ring-inset' : 'border-control'
           }`,
           'aria-describedby': describedBy || undefined,

@@ -7,7 +7,7 @@ export function DashboardNotFound() {
   return (
     <>
       <title>Page not found · RevFlow</title>
-      <h1 tabIndex={-1} className="text-page font-semibold lg:text-page-lg">
+      <h1 tabIndex={-1} className="display text-page-lg text-deep lg:text-section">
         Page not found
       </h1>
       <p className="text-slate">There is nothing at this address.</p>

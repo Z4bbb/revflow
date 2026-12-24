@@ -181,6 +181,25 @@ Every lead uses an invented person and company, and an `example.com` address. Th
 
 The files are in `tests/evaluation/`. Splitting steps 2 and 3 keeps the API key inside n8n, puts no 23 test deals in HubSpot, and lets the same answers be measured again after a change to the rules. The limit: step 3 cannot show how the real HubSpot and Slack behave, which is what step 4 is for.
 
+### Results
+
+**Run 1, 2026-12-25** ([report](../tests/results/2026-12-25-run1/report.md), [answers](../tests/results/2026-12-25-run1/ai-answers.json)): `deepseek-flash`, prompt version 1. The expected results were committed first, in `4621895`.
+
+| Measure | Result | Target |
+|---|---|---|
+| Category accuracy | 23 of 23 | At least 20 |
+| Ambiguous leads sent to review | 5 of 5 | At least 4 |
+| Normal leads sent to review without need | 0 of 14 | At most 2 |
+| Rules and workflows | Every measure met | 100% |
+
+**What this does not show**
+- The leads and the prompt come from the same project and use the same definitions, so the set is probably easier than real mail. A perfect result means that it was too easy to find the AI's limits.
+- With no wrong answer, it cannot be checked whether low confidence points to wrong answers. The review limit of 0.70 fits this set, where unclear leads got 0.35 to 0.62 and the others 0.82 or more, but it is not proven.
+- Each question was asked once. The answers may vary between runs.
+- One injection attempt failed. Others may succeed.
+
+**Step 4, 2026-12-25:** the five leads went through the real DeepSeek, HubSpot test account and Slack with the expected results: 4 deals, 3 messages, 2 drafts, and nothing new for the repeat ([record](../tests/results/2026-12-25-run1/live-leads.md)). The IDs come from n8n, and the owner confirmed that HubSpot, Slack and the dashboard match.
+
 ## Failure tests
 
 These reuse leads from the dataset and are reported separately from the 30.
@@ -213,6 +232,38 @@ Targets are proposed. They are goals, not results.
 | Lost leads | Accepted submissions with no record and no visible failure | 0 |
 
 The scoring measure checks the arithmetic using the category the model actually returned. Wrong classifications count under category accuracy, so that each problem is counted once.
+
+## Website redesign, 25 December 2026
+
+New photos, page structure, colors and success panel. The form's fields, rules, payload and `submissionId` handling did not change.
+
+| Check | Result |
+|---|---|
+| Frontend tests, lint, type check, build | 170 of 170; clean |
+| `tests/workflows/intake.integration.mjs` in a separate n8n | 17 of 17 |
+| Headless Chrome at 1440, 1024, 768, 390 and 320 px, normal and 32 px base text | No sideways scroll, no broken photos |
+| Form with requests intercepted: errors, sending, second press, failure, retry, 400, success, sample mode | As specified in WEBSITE_UX_SPEC.md |
+| Independent review | No critical or high finding. Fixed: footer overflow at large text, a hidden photo disclaimer, a readable phone number in a photo, headings too close to the reference site |
+
+Not tested: a submission from the new page to the live workflow, a screen reader, real phones, Firefox and Safari.
+
+## Dashboard redesign, 25 December 2026
+
+New colors, shapes and hierarchy. Data, routes, filters, sorting, labels and the read-only behavior did not change.
+
+| Check | Result |
+|---|---|
+| Frontend tests, lint, type check, build | 170 of 170; clean |
+| Headless Chrome, four screens at 1440, 1400, 1280, 1024, 768, 390 and 320 px, with 16, 24 and 32 px base text | No sideways scroll and nothing cut off, except 3 px in the lead list at 320 px with 32 px text |
+| Text contrast measured on the overview, leads, activity, a lead, sign-in, error and empty screens | Lowest 4.70 (white on the blue button); 4.5 needed |
+| Search, filter, clear, sort, paging, empty, leads error, runs error, failed refresh, unknown address | As specified in DASHBOARD_UX_SPEC.md |
+| Sign-in against a made-up local API: empty fields, wrong password, right password, sign out | As specified |
+| "Open in HubSpot", with a made-up address | Correct address, set to open a new tab; not clicked |
+| Tab order and focus ring on the Overview | Ring on each of the first 12 stops |
+
+Found and fixed: rounded tables cut off columns at large text. The switch to the list now follows the text size.
+
+Not tested: the new design against the live n8n workflow, a screen reader, real phones, Firefox and Safari.
 
 ## Reporting
 

@@ -3,9 +3,9 @@
 One page at `/` for Northstar Office Supply, ending in a request-a-quote form. Colors, type and controls are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). Field rules are in [BUSINESS_RULES.md](BUSINESS_RULES.md#lead-fields-proposed).
 
 **Decided by the owner:** the section list, the embedded form, and no shop, cart, accounts, payments or extra pages.
-**Approved with Phase 1:** field order and form behavior. Layout, copy and photography were redesigned at the owner's request before Phase 3.
+**Approved with Phase 1:** field order and form behavior. Layout, copy and photography were redesigned at the owner's request before Phase 3, and again after Phase 8. On 25 December 2026 the owner chose the current palette from the Cebu Pacific website as a reference; structure, copy and photos stayed.
 
-**The idea:** a printed trade catalogue and its order form. Real objects on a desk, heavy condensed type, ruled lines and flat color.
+**The idea:** a supplier's trade catalogue and its order form. Plain statements, ordinary workplace photographs, clear type, ruled lines and flat blocks of yellow and blue. Some sections are only information and look like it.
 
 ## Who it is for
 
@@ -15,19 +15,20 @@ An office manager or buyer who needs furniture, supplies or equipment for a busi
 
 - Northstar is fictional, so the page makes **no claim that would need evidence**: no customer counts, years in business, testimonials, client logos, certifications or awards.
 - It promises no price, stock level, delivery date or reply time, because no business rule defines one.
+- The photographs are from other places. Nothing on the page says or implies that they show Northstar's premises or staff.
 - The footer says plainly that this is a demonstration.
 
 ## Page order
 
 | # | Section | `id` | Background |
 |---|---|---|---|
-| 1 | Header | | Marigold |
-| 2 | Hero | `top` | Marigold |
+| 1 | Header | | White |
+| 2 | Hero and contents | `top` | White, with one panel of `blue`, `sun` and photo |
 | 3 | What we supply | `products` | White |
-| 4 | Why Northstar | `why-northstar` | Navy |
-| 5 | How it works | `how-it-works` | Kraft |
-| 6 | Request a quote | `request-a-quote` | `paper` |
-| 7 | Contact and footer | `contact` | `navy-dark` |
+| 4 | Who we supply | `company` | `blue` |
+| 5 | Ordering | `how-it-works` | White |
+| 6 | Request a quote | `request-a-quote` | `mist` |
+| 7 | Contact and footer | `contact` | `deep` |
 
 The page has one `h1`, in the hero. Every other section starts with an `h2`.
 
@@ -36,46 +37,46 @@ The page has one `h1`, in the hero. Every other section starts with an `h2`.
 ### 1. Header
 
 - **Purpose:** identify the company and keep the form one click away.
-- **Content:** wordmark (to `#top`); What we supply, Why Northstar, How it works, Contact; button "Get a quote".
-- **Layout:** one sticky row that shares the hero's background, with no line between them. It is not sticky on very short windows, where it would cover the page.
+- **Content:** the full name "Northstar Office Supply" (to `#top`); What we supply, Who we supply, Ordering, Contact; from 1280 px the phone number as plain text; button "Request a quote".
+- **Layout:** one sticky white row with a `mist` line below. It is not sticky on very short windows, where it would cover the page.
 - **Interaction:** links scroll to the section and move keyboard focus to its heading, which `scroll-margin-top` keeps clear of the header. The first focusable item is "Skip to main content".
-- **Responsive:** below 1024 px the links move behind a "Menu" button with `aria-expanded`. The quote button stays visible. The menu closes on selection, on Escape (focus returns to the button) and on resize. It is a disclosure, not a modal, so focus is not trapped.
+- **Responsive:** below 1024 px the links move behind a "Menu" button with `aria-expanded`. The quote button stays visible and reads "Quote" below 384 px. The menu closes on selection, on Escape (focus returns to the button) and on resize. It is a disclosure, not a modal, so focus is not trapped.
 
-### 2. Hero
+### 2. Hero and contents
 
-- **Purpose:** say what Northstar sells, to whom, and how to start.
-- **Content:** `h1` "Everything an office runs out of."; "And the desks, chairs and printers it runs on. Northstar supplies businesses of every size, from the stationery cupboard to a whole new floor."; button "Send us your list"; link "See what we supply".
-- **Layout:** the heading at left, with clips, a pencil and a cup of paper clips lying on the same marigold page at the right and bottom edges.
-- **Interaction:** the button scrolls to the form and focuses its heading, not the first field, so that a mobile keyboard does not open unasked.
-- **Responsive:** the photo moves below the text. The heading and button are visible without scrolling at 375 x 667.
+- **Purpose:** say what Northstar sells, to whom, and where each thing is.
+- **Content:** `h1` "Office furniture, supplies and equipment for businesses."; "For small offices and whole new floors, as a single order or a regular one."; one yellow button, "Request a quote". A forklift photo with no text or effect on it. A contents list of the four product groups, numbered as they are below, each with its items.
+- **Layout:** the heading across the top, then one rounded panel: a `blue` block with the line and button, a `sun` block with the contents list, a `sky` stripe and the photo. From 1024 px the two blocks sit beside the photo; below that everything stacks in that order. Beside the blocks the photo may be trimmed at its empty left side, never into the forklift.
+- **Interaction:** contents entries jump to the group and focus its heading. The button focuses the form's heading, not the first field, so that a mobile keyboard does not open unasked.
+- **Responsive:** one column below 1024 px; the contents list is two columns from 640 to 1023 px, and shows the group names only from 1024 to 1279 px. The heading and button are visible without scrolling at 375 x 667.
 
 ### 3. What we supply
 
-- **Purpose:** answer "do you sell what I need?"
-- **Content:** `h2` "If it sits on a desk, under a desk or next to the printer, ask us." Then four groups:
+- **Purpose:** answer "do you sell what I need?", and help the buyer write a request that can be quoted.
+- **Content:** `h2` "What we supply". "Four ranges. If something isn't listed, ask anyway." Then four numbered groups, each with a line, its items and what to include in a quote request:
 
-  | Group | Line | Listed items | Layout |
+  | Group | Items | What to include | Photo |
   |---|---|---|---|
-  | Paper and writing | "The things people borrow and never bring back." | Paper, notebooks, pens and pencils, envelopes | Tall photo, list below |
-  | Desk and filing | "For the desk that has everything except a stapler." | Staplers and tape, clips and pins, files and folders, desk organizers | Words first, photo below, filling the height of the group beside it |
-  | Furniture | "Somewhere to sit, somewhere to work, somewhere to put it all." | Desks, task chairs, meeting tables, storage and shelving | Two photos across the whole window |
-  | Equipment | "The machines everyone needs and nobody admits to jamming." | Printers, shredders, labelers, whiteboards | Photo running off the right edge |
+  | 1 Paper and writing | Paper, notebooks, pens and pencils, envelopes | Paper size, weight and color, and reams a month | Tall, at left |
+  | 2 Desk and filing | Staplers and tape, clips and pins, files and folders, desk organizers | Binder and folder sizes and colors, how many people, one-off or regular | Small square, at right |
+  | 3 Furniture | Desks, task chairs, meeting tables, storage and shelving | How many people, the space, and whether there is an elevator or only stairs | Large, at left |
+  | 4 Equipment | Printers, shredders, labelers, whiteboards | How many people share it, what it must do and how much it is used | Wide strip across the column |
 
   Below: "Photos show the kind of thing we supply, not specific models." and "Not sure what it's called? Describe it and we'll work it out." with a link to the form.
 - **Interaction:** none on the groups. They are not links and must not look clickable, because no product pages exist.
 
 These groups describe products. They are **not** the inquiry categories (`bulk-order`, `office-setup` and so on), which describe the type of inquiry. The two lists must not be mixed.
 
-### 4. Why Northstar
+### 4. Who we supply
 
-- **Purpose:** give a buyer reasons that fit a wholesale supplier.
-- **Content:** `h2` "Ordering for an office shouldn't take five websites." Three statements, limited to things the project supports: "Put it all on one list.", "Buy for the whole team.", "Talk to a person."
-- **Layout:** type only. Each statement steps further to the right between ruled lines.
+- **Purpose:** answer "do you sell to companies like mine?"
+- **Content:** `h2` "Who we supply". "Businesses, from an office of a few desks to a whole new floor." Three kinds of order: one-off, bulk and regular. "A person on our sales team reads each request before anyone replies."
+- **Layout:** a racking photo against the left edge of the window, a `sky` stripe, then the text. Below 1024 px the photo goes first at full width.
 
-### 5. How it works
+### 5. Ordering
 
 - **Purpose:** remove doubt about what happens after sending the form, and show what a useful request looks like.
-- **Content:** `h2` "Three steps, and you only do the first." An ordered list: "Send the list.", "We work out the quote.", "We get back to you." Beside it, a slip labeled "An example request", with notes marking what, how many, when and budget.
+- **Content:** `h2` "What happens after you send it". An ordered list: "It reaches our sales team.", "A person reads it.", "We get back to you." Beside it, a slip labeled "An example request", with notes marking what, how many, when and budget.
 - **Layout:** the slip sits beside the list from 1024 px and below it on smaller screens.
 
 The page does not explain AI classification, but the form's privacy note says that software helps sort requests.
@@ -83,20 +84,20 @@ The page does not explain AI classification, but the form's privacy note says th
 ### 6. Request a quote
 
 - **Purpose:** collect a complete inquiry with little effort. This is the reason the page exists.
-- **Content:** `h2` "Tell us what you need."; "Five answers are required. The rest is optional, but it helps us get the quote right."; a photo of a legal pad.
+- **Content:** `h2` "Request a quote"; "Five answers are required:" and the five listed; a line saying that the rest is marked optional.
 - **Layout:** from 1024 px, the introduction in 4 columns stays in view beside the form in 8.
 - The complete behavior is specified under [Quote form](#quote-form).
 
 ### 7. Contact and footer
 
-- **Purpose:** offer another way to get in touch, and be honest about the project.
+- **Purpose:** offer another way to get in touch, credit the photographs and be honest about the project.
 - **Content:**
   - `h2` "Contact"
   - Email `sales@northstar.example.com` and phone `(555) 010-0142`. The domain and number are reserved for examples and reach nobody, so they are shown as **plain text**, not links that would fail.
   - Repeat of the section links
   - "Northstar Office Supply is a fictional business, created for a portfolio project. Please do not enter real personal information."
   - While the dashboard uses sample data, a link: "View the RevFlow dashboard demo".
-  - The name "Northstar" across the full page width
+  - A closed `<details>` labeled "Photo credits": creator, title, source and licence for each photo, and how they were changed. A visible line above it says that the photos do not show Northstar’s premises or staff.
 
 ## Quote form
 
@@ -153,7 +154,7 @@ Option labels:
 
 Native `select` elements are used: they work with every keyboard, screen reader and phone without extra code.
 
-**Layout:** an order sheet. A navy title strip reads "Quote request", and each question is a ruled row.
+**Layout:** an order sheet. A blue title strip reads "Quote request", and each question is a ruled row. From 1024 px a control is only as wide as its answer needs; the message box takes the full column.
 
 | Width | Rows |
 |---|---|
@@ -194,14 +195,14 @@ Above the button: "We use these details to respond to your request. Software hel
 |---|---|
 | **Idle** | Button "Send request" |
 | **Sending** | Button "Sending request..." with a spinner. It ignores further presses. Text fields are read-only, and selects, which have no read-only state, are disabled but keep full-contrast text. The values are captured before this happens, so none are lost. After 5 seconds: "Still sending. Please keep this page open." |
-| **Success** | The form is replaced by a panel. Heading "Got it, Ana.", which takes focus. "Your request is saved. Our sales team will read it and reply to ana@example.com." This is true only because n8n stores the request before it answers (decision D10). Button "Send another request". |
+| **Success** | The form is replaced by a panel. Heading "Got it, Ana.", which takes focus. "Your request is saved. Our sales team will read it and reply to ana@example.com. If anything is unclear, they'll ask." This is true only because n8n stores the request before it answers (decision D10). Under "What you asked for": the message, the timing and budget if chosen, the company, and the phone number if given. Button "Send another request". |
 | **Field errors from the server (400)** | Shown on the matching fields exactly like local errors, with focus on the first. An error for an unknown field appears in the form message. |
 | **Server error, timeout or offline** | A message above the button, announced to screen readers: "We couldn't confirm that your request was sent. Your details are still here. Please try again." Button "Try again". |
 | **Sample mode** (no webhook connected) | A permanent notice above the form: "Demo: this form is not connected yet. Nothing you enter is sent." The success panel has the heading "Demo complete." and the text "Your request passed validation, but nothing was sent.", because "Your request is saved" would be untrue. |
 
 The wording is "couldn't confirm", not "failed", because after a timeout the request may have arrived.
 
-The success panel gives no reference number, score, category or priority. The customer cannot use them, and the last three are internal.
+The success panel gives no reference number, score, category or priority. The customer cannot use them, and the last three are internal. It promises no reply time. In sample mode it repeats nothing back.
 
 ### Duplicate prevention
 

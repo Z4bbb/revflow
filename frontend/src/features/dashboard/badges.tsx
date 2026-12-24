@@ -5,18 +5,18 @@ import { statusGroup, statusGroupLabels, type StatusGroup } from './status'
 
 // Several very small components that share one shape.
 const badge =
-  'inline-flex min-h-6 items-center gap-1 rounded-control text-meta font-semibold whitespace-nowrap'
+  'inline-flex min-h-6 items-center gap-1 rounded-full text-meta font-semibold whitespace-nowrap'
 
 const priorityStyles: Record<Priority, string> = {
-  high: 'bg-navy text-white',
-  medium: 'bg-navy-tint text-navy',
+  high: 'bg-deep text-white',
+  medium: 'bg-mist text-deep',
   low: 'bg-grey-tint text-slate',
 }
 
 export function PriorityBadge({ priority }: { priority: Priority | null }) {
   return (
     <span
-      className={`${badge} px-2 ${
+      className={`${badge} px-2.5 ${
         priority ? priorityStyles[priority] : 'border border-dashed border-control bg-white text-slate'
       }`}
     >
@@ -28,7 +28,7 @@ export function PriorityBadge({ priority }: { priority: Priority | null }) {
 
 export function ReviewBadge() {
   return (
-    <span className={`${badge} bg-review-tint px-2 text-review`}>
+    <span className={`${badge} bg-review-tint px-2.5 text-review`}>
       <Flag size={16} strokeWidth={1.75} aria-hidden="true" />
       Needs review
     </span>
@@ -36,7 +36,7 @@ export function ReviewBadge() {
 }
 
 const statusStyles: Record<StatusGroup, { className: string; Icon: typeof Check }> = {
-  failed: { className: 'bg-danger-tint px-2 text-danger', Icon: CircleAlert },
+  failed: { className: 'bg-danger-tint px-2.5 text-danger', Icon: CircleAlert },
   completed: { className: 'text-success', Icon: Check },
   processing: { className: 'text-slate', Icon: Clock },
 }
@@ -58,6 +58,7 @@ const sources = {
   customer: { label: 'Customer wrote', className: '' },
 }
 
+/** Square, unlike the round badges: it says who produced a value, not what state it is in. */
 export function SourceTag({ source }: { source: keyof typeof sources }) {
   const { label, className } = sources[source]
   return (
