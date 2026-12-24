@@ -19,7 +19,7 @@ type SampleLead = Omit<
   | 'hubspotDealId'
   | 'hubspotUrl'
   | 'slackMessageId'
-  | 'gmailDraftId'
+  | 'replyDraftId'
   | 'failedStep'
   | 'submittedAt'
   | 'processedAt'
@@ -383,7 +383,7 @@ const sampleLeads: SampleLead[] = [
     ],
     priority: 'medium',
     status: 'failed',
-    failedStep: 'gmail-draft',
+    failedStep: 'reply-draft',
     age: 8 * DAY,
     slack: true,
   },
@@ -472,7 +472,7 @@ export function buildSampleLeads(loadedAt: number): Lead[] {
       // No link: there is no CRM record for a fictional lead.
       hubspotUrl: null,
       slackMessageId: slack ? `sample-slack-L${number}` : null,
-      gmailDraftId: draft ? `sample-draft-L${number}` : null,
+      replyDraftId: draft ? `sample-draft-L${number}` : null,
       status,
       failedStep,
       submittedAt: new Date(submitted).toISOString(),

@@ -1,6 +1,6 @@
 # Architecture
 
-This is the intended design. Built so far: the frontend, lead intake, AI classification, and the HubSpot sync. Scoring, Slack and Gmail are planned.
+This is the intended design. Every step of the flow is built. The dashboard still shows sample data. What has been tested against real services is in [TEST_PLAN.md](TEST_PLAN.md).
 
 ## Runtime flow
 
@@ -12,7 +12,7 @@ n8n webhook → validation → duplicate check → AI classification → scoring
                                               (DeepSeek)         (rules)      │
                                                                      ┌────────┴────────┐
                                                                      ▼                 ▼
-                                                            Slack notification    Gmail draft
+                                                            Slack notification    Reply draft
 ```
 
 Locally, the browser and n8n communicate over plain HTTP on `localhost`.
@@ -29,7 +29,7 @@ Locally, the browser and n8n communicate over plain HTTP on `localhost`.
 | Scoring | Calculating score and priority from documented rules | Interpreting free text |
 | HubSpot | System of record for contacts, companies and deals | Running the workflow |
 | Slack | Alerting the sales team | Storing lead history |
-| Gmail | Holding a draft for a person to review | Sending anything automatically |
+| Reply draft (a HubSpot note) | Giving a person a text to start from | Sending anything |
 
 ## Why it is shaped this way
 
@@ -48,6 +48,10 @@ Locally, the browser and n8n communicate over plain HTTP on `localhost`.
 **CRM write before notifications.** If the workflow stops after the HubSpot write, the lead is already safe, and a Slack message never links to a record that does not exist. A failure before that write is covered by the saved submission.
 
 **Update first, create only if missing.** Any step can run twice, because a lost answer looks the same as a failure. The sync therefore looks a deal up by its submission ID before it creates one, and HubSpot itself refuses a second deal with the same ID. The alternative, remembering in n8n what was created, fails exactly when it matters: when n8n stops between creating and remembering.
+
+**Slack is asked at most once.** HubSpot can be asked whether a deal exists, so that step can be repeated safely. Slack offers no such check to this app. RevFlow therefore writes `sending` on the row before it asks. If no clear answer comes back, the message is not repeated: the row is marked `failed` and a person checks the channel. A missing message that is visible as a failure was preferred over a channel that shows the same lead twice.
+
+**The reply draft is a note in HubSpot, not a Gmail draft.** Gmail was the first plan. It needs a Google Cloud project, and its permission for drafts can also allow sending. A note needs no extra account, sits next to the deal, and cannot be sent by mistake. The cost is that a person copies the text into their own mailbox.
 
 **Validation in two places.** The form gives quick feedback. n8n enforces the rules, because anyone can call a webhook without using the form.
 
@@ -72,7 +76,6 @@ RevFlow must work with Claude Code closed.
 | How the dashboard gets its data | Phase 1 (contract, [done](FRONTEND_ARCHITECTURE.md)), after Phase 6 (real data) | It cannot call HubSpot directly without exposing a key. A read-only n8n webhook is the likely option. |
 | How the dashboard is protected | Before it shows CRM data | "Internal" is not a control. Any webhook that returns leads needs authentication, and a secret in frontend code is not one. |
 | How long submissions stay in the Data Table | Phase 7 | They contain personal data; HubSpot holds the lead once it is `synced` |
-| Structure of the scoring step | Phase 6 | Built-in nodes or one Code node, whichever is easier to read and test |
 
 ## Local infrastructure
 

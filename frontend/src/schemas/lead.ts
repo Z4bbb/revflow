@@ -54,7 +54,7 @@ export const leadSchema = z.object({
   // Restricted to https so that a bad value cannot become a script link.
   hubspotUrl: z.url({ protocol: /^https$/ }).nullable(),
   slackMessageId: z.string().nullable(),
-  gmailDraftId: z.string().nullable(),
+  replyDraftId: z.string().nullable(),
 
   status: processingStatusSchema,
   failedStep: failedStepSchema.nullable(),

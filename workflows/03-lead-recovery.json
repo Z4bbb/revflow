@@ -82,6 +82,11 @@
               "keyName": "status",
               "condition": "eq",
               "keyValue": "classified"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "synced"
             }
           ]
         },
@@ -103,7 +108,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Never started: due after 1 minute. Started before: due 5 minutes after the last attempt, which is\n// longer than one attempt can run. HubSpot can be down for hours, so that wait doubles every time:\n// 5, 10, 20 ... 320 minutes, about 10 hours in all.\n// A validated record always has tries left: the AI step gives up by itself and sends the lead to review.\nconst MINUTE = 60 * 1000\nconst now = Date.now()\n\nreturn $input\n  .all()\n  .map((item) => item.json)\n  .filter((record) => {\n    if (!record.lastAttemptAt) return now - Date.parse(record.submittedAt) >= MINUTE\n    const wait = record.status === 'classified' ? 5 * 2 ** Math.max(0, record.attempts - 1) : 5\n    return now - Date.parse(record.lastAttemptAt) >= Math.min(wait, 320) * MINUTE\n  })\n  .map(({ id, status, attempts }) => ({\n    json: {\n      id, status, attempts,\n      attemptsLeft: status === 'validated' || attempts < (status === 'classified' ? 8 : 3),\n      failedStep: status === 'classified' ? 'crm-sync' : 'duplicate-check',\n    },\n  }))\n"
+        "jsCode": "// Never started: due after 1 minute. Started before: due 5 minutes after the last attempt, which is\n// longer than one attempt can run. HubSpot and Slack can be down for hours, so that wait doubles every\n// time: 5, 10, 20 ... 320 minutes, about 10 hours in all.\n// A validated record always has tries left: the AI step gives up by itself and sends the lead to review.\nconst MINUTE = 60 * 1000\nconst now = Date.now()\nconst usesOutsideService = (status) => status === 'classified' || status === 'synced'\nconst stepOf = ({ status, slackMessageId }) =>\n  status === 'received' ? 'duplicate-check'\n  : status === 'classified' ? 'crm-sync'\n  : slackMessageId === 'sending' ? 'slack-notification'\n  : 'reply-draft'\n\nreturn $input\n  .all()\n  .map((item) => item.json)\n  // Records synced before Phase 6 were never scored. They are finished.\n  .filter((record) => record.status !== 'synced' || record.scoreReasons)\n  .filter((record) => {\n    const startedAt = record.lastAttemptAt ?? (record.status === 'synced' && record.processedAt)\n    if (!record.lastAttemptAt) return now - Date.parse(startedAt || record.submittedAt) >= MINUTE\n    const wait = usesOutsideService(record.status) ? 5 * 2 ** Math.max(0, record.attempts - 1) : 5\n    return now - Date.parse(record.lastAttemptAt) >= Math.min(wait, 320) * MINUTE\n  })\n  .map((record) => ({\n    json: {\n      id: record.id, status: record.status, attempts: record.attempts,\n      attemptsLeft: record.status === 'validated' || record.attempts < (usesOutsideService(record.status) ? 8 : 3),\n      failedStep: stepOf(record),\n    },\n  }))\n"
       },
       "notes": "Why Code: waiting times that depend on the step and the number of attempts; the automated tests run it directly."
     },
@@ -382,8 +387,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        1440,
-        220
+        1680,
+        340
       ],
       "parameters": {
         "source": "database",
@@ -391,6 +396,82 @@
           "__rl": true,
           "mode": "id",
           "value": "revflowClassify07"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "rowId": "={{ $json.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "rowId",
+              "displayName": "rowId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000303",
+      "name": "Is it in HubSpot?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1440,
+        240
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "7e5f0000-0000-4000-8000-000000000302",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "synced",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000304",
+      "name": "Notify again",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1680,
+        180
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "revflowNotify08"
         },
         "workflowInputs": {
           "mappingMode": "defineBelow",
@@ -506,6 +587,24 @@
         [
           {
             "node": "Sync again",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is it in HubSpot?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it in HubSpot?": {
+      "main": [
+        [
+          {
+            "node": "Notify again",
             "type": "main",
             "index": 0
           }

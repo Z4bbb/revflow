@@ -10,7 +10,7 @@ Foundation is Phase 0. Phase 1 plans the website and dashboard. The eight phases
 | 3 | Local n8n setup and webhook | Done |
 | 4 | HubSpot integration | Done |
 | 5 | AI classification | Done |
-| 6 | Scoring, Slack and Gmail | Not started |
+| 6 | Scoring, Slack and reply drafts | Done |
 | 7 | Reliability and error handling | Not started |
 | 8 | Testing with 30 fictional leads | Not started |
 | 9 | Portfolio documentation and demo | Not started |
@@ -75,11 +75,13 @@ Call DeepSeek with a fixed output format, validate the response, and route uncer
 
 **You will be able to explain:** structured output, prompt injection, and handling an unreliable component.
 
-## Phase 6: Scoring, Slack and Gmail
+## Phase 6: Scoring, Slack and reply drafts
 
-Implement the scoring rules, notifications and draft creation. Confirm the proposed values in BUSINESS_RULES.md first.
+Implement the scoring rules, notifications and draft creation. Drafts are HubSpot notes instead of Gmail drafts ([why](ARCHITECTURE.md#why-it-is-shaped-this-way)).
 
-**Needs:** a Slack workspace and app, and Google OAuth credentials.
+**Status:** done on 2026-12-24. Tested against a fake Slack, HubSpot and DeepSeek, then run from local n8n against the real services, where the owner confirmed the messages, the deal link and the draft. See the [results](TEST_PLAN.md#scoring-slack-and-draft-tests-phase-6).
+
+**Needs:** a Slack workspace and app.
 
 **Done when:** hand-calculated scores match, each submission causes at most one message and one draft, and nothing is sent to a customer.
 

@@ -46,7 +46,7 @@ This is a **proposed** logical structure for a lead as it moves through the work
 | `hubspotDealId` | string or null | External | |
 | `hubspotUrl` | string or null | Derived | Link to the CRM record, built by n8n. Used in the Slack message and the dashboard. |
 | `slackMessageId` | string or null | External | Shows that a notification was already sent |
-| `gmailDraftId` | string or null | External | Shows that a draft already exists |
+| `replyDraftId` | string or null | External | ID of the HubSpot note that holds the draft. Shows that one already exists. |
 | **Processing** | | | |
 | `status` | enum | Derived | See below |
 | `failedStep` | enum or null | Derived | Values are listed under [Automation run](#automation-run-proposed) |
@@ -64,7 +64,9 @@ Allowed values are in [BUSINESS_RULES.md](BUSINESS_RULES.md), except `status`, `
 received → validated → classified → scored → synced → completed
 ```
 
-`rejected` (failed validation) and `failed` (stopped after retries) end the flow. `duplicate` also ends it: the record repeats an earlier one. Built so far: `received`, `validated`, `classified` and `synced`, plus `duplicate` and `failed`. Until Phase 6 a record goes from `classified` straight to `synced`.
+`rejected` (failed validation) and `failed` (stopped after retries) end the flow. `duplicate` also ends it: the record repeats an earlier one. n8n does not store `scored`: the score is calculated and saved in the same step as `synced`, so a record goes from `classified` straight to `synced`.
+
+A lead can be `failed` and still be complete in HubSpot, when only the Slack message or the draft failed. `failedStep` tells them apart.
 
 `rejected` and `duplicate` never reach the dashboard. Rejected submissions are not stored, and the webhook that will serve runs must leave duplicates out.
 
@@ -77,8 +79,8 @@ The Data Table `lead_submissions`, one row per accepted request. It holds every 
 | Column | Meaning |
 |---|---|
 | `id` | Row number, given by n8n. The lowest number among copies is the original. |
-| `status` | `received`, then `duplicate`, or `validated`, `classified` and `synced`. `failed` after the last try. |
-| `attempts` | How many times the current step has claimed the record: 3 at most for the duplicate check, 3 for the AI, 8 for HubSpot. Starts again at 0 for each step. |
+| `status` | `received`, then `duplicate`, or `validated`, `classified`, `synced` and `completed`. `failed` after the last try. Records from before Phase 6 end at `synced`. |
+| `attempts` | How many times the current step has claimed the record: 3 at most for the duplicate check, 3 for the AI, 8 for HubSpot, 8 for the notifications. Starts again at 0 for each step. |
 | `executionId` | The n8n run that claimed it last |
 | `lastAttemptAt` | When that was. It also keeps other runs away for 5 minutes. Cleared when a step succeeds. |
 | `failedStep`, `errorMessage` | What went wrong last. Cleared on success. |
@@ -87,7 +89,10 @@ The Data Table `lead_submissions`, one row per accepted request. It holds every 
 | `reviewReason` | Why a person should look. Empty means that no review is needed, so `needsReview` is not stored. |
 | `classifiedRowId` | `id` of the row whose message was classified: this one, or a resend that changed the message |
 | `hubspotContactId`, `hubspotDealId` | Set when the record is `synced` |
-| `processedAt` | Set when the record is `synced`, and emptied by a new classification. Phase 6 moves it to `completed`. |
+| `score`, `priority`, `scoreReasons` | Set when the record is `synced`. `scoreReasons` is stored as JSON text, and is `[]` when the lead was not scored. |
+| `slackMessageId` | Slack's message ID. `sending` means that Slack was asked and did not confirm. |
+| `replyDraftId` | ID of the HubSpot note |
+| `processedAt` | Set when the record is `synced`, and emptied by a new classification |
 
 It contains personal data, and **nothing deletes it yet**. How long rows are kept after a lead reaches HubSpot is decided in Phase 7.
 
@@ -109,11 +114,14 @@ HubSpot's free plan lists **10 custom properties in total**, so standard propert
 | Deal `revflow_ai_inquiry_category` | `ai_inquiry_category` | Yes |
 | Deal `revflow_ai_intent` | `intent` | Yes |
 | Deal `revflow_review_reason` | `reviewReason`. Empty means that no review is needed; a person clears it after the review. | Yes |
-| Deal `revflow_ai_notes` | `summary`, `confidence` and `extracted`, as text for a person to read | Yes |
+| Deal `revflow_ai_notes` | `summary`, `confidence`, `extracted`, `score` and `scoreReasons`, as text for a person to read | Yes |
+| Deal `revflow_score` | `score` | Yes |
+| Deal `hs_priority` | `priority` | |
+| Note on the deal and contact | The reply draft | |
 
-The four AI fields are sent once per classification, so that a correction made in HubSpot stays.
+The category, intent and review reason are sent once per classification, so that a correction made in HubSpot stays. Score, priority and notes are sent again when the score changes. **Do not write in the AI notes by hand:** RevFlow replaces that text.
 
-One remains, for the score in Phase 6. Priority can use the standard `hs_priority`. The score reasons need a place too: the AI notes field is the likely one.
+All 10 custom properties are now used. Another one would need a paid plan, or one of these removed.
 
 ## Automation run (proposed)
 
@@ -124,19 +132,19 @@ The lead fields above cannot describe a run that failed before HubSpot was writt
 | `submissionId` | UUID | Links the run to its lead, if one exists |
 | `executionId` | string or null | n8n's own execution identifier |
 | `status` | enum | Same values as the lead's processing status. `rejected` submissions are not recorded: they get a 400 response and stop. |
-| `failedStep` | enum or null | `duplicate-check`, `scoring`, `crm-sync`, `slack-notification` or `gmail-draft` |
+| `failedStep` | enum or null | `duplicate-check`, `scoring`, `crm-sync`, `slack-notification` or `reply-draft` |
 | `errorMessage` | string or null | A short, safe message written by the workflow. Never a raw API response, which can contain personal data. |
 | `attempts` | integer or null | Tries made at the step that failed; null when nothing failed. The stored `attempts` counts processing runs, so it is sent only when `failedStep` is set. |
 | `submittedAt`, `processedAt` | datetime, datetime or null | Same meaning as on the lead |
-| `slackMessageId`, `gmailDraftId` | string or null | Saved right after each step and before HubSpot is updated, so a rerun cannot notify or draft twice (decision D5). Used by n8n only, and not sent to the dashboard. |
+| `slackMessageId`, `replyDraftId` | string or null | Kept on the row, so a rerun cannot notify or draft twice (decision D5). Used by n8n only, and not sent to the dashboard. |
 
 `classification` is not a `failedStep` value: when the AI call fails or returns unusable output, the lead goes to manual review and processing continues.
 
-A run is not stored separately. It is read from `lead_submissions`, leaving out the personal data (decision D5, settled in Phase 3). Phase 6 adds the Slack and Gmail columns.
+A run is not stored separately. It is read from `lead_submissions`, leaving out the personal data (decision D5, settled in Phase 3).
 
 ## Format of `scoreReasons`
 
-One string per factor, always all five, including those worth 0, in the order of the scoring table: `"<Factor>: <value> (+<points>)"`. For example `"Budget: $5,000 to $19,999 (+22)"` or `"Timeline: not given (+0)"`. The points add up to `score`. When a lead is not scored, the array is empty. Whether a lead with unusable AI output is scored is open (decision D8 in [FRONTEND_IMPLEMENTATION_PLAN.md](FRONTEND_IMPLEMENTATION_PLAN.md#needed-later)). Screens show these strings and never recalculate them.
+One string per factor, always all five, including those worth 0, in the order of the scoring table: `"<Factor>: <value> (+<points>)"`. For example `"Budget: $5,000 to $19,999 (+22)"` or `"Timeline: not given (+0)"`. The points add up to `score`. When a lead is not scored, the array is empty. A lead with unusable AI output is not scored (decision D8). Screens show these strings and never recalculate them.
 
 ## AI output contract
 
@@ -161,7 +169,8 @@ It has no score, priority or recipient, because the model decides none of those.
 | Contact, company, deal | HubSpot |
 | `submissionId` and the customer's answers | HubSpot deal properties |
 | Classification | `lead_submissions`, then HubSpot deal properties |
-| Score | HubSpot deal properties (proposed; Phase 6) |
+| Score and priority | `lead_submissions`, then HubSpot deal properties |
+| Reply draft | HubSpot note on the deal |
 | Accepted submissions and their processing state | n8n Data Table `lead_submissions` |
 | Step-by-step processing detail | n8n execution history, which n8n prunes over time |
 

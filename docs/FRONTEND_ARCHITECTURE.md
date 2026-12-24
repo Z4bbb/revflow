@@ -173,7 +173,7 @@ export const leadSchema = z.object({
   hubspotDealId: z.string().nullable(),
   hubspotUrl: z.url({ protocol: /^https$/ }).nullable(),
   slackMessageId: z.string().nullable(),
-  gmailDraftId: z.string().nullable(),
+  replyDraftId: z.string().nullable(),
 
   status: processingStatusSchema,
   failedStep: failedStepSchema.nullable(),
@@ -347,13 +347,13 @@ Points are budget + intent + timeline + category + size, from the [scoring table
 | L07 | bulk-order, evaluating | 20000-plus, over-3-months, 11-50 | 30+15+4+15+5 | 69 medium | 0.70 | completed, 2 d | 0.70 is not flagged; top of medium |
 | L08 | all AI fields null | 5000-19999, within-30-days, - | none | not scored | null, invalid-ai-output | completed, 4 h | Unusable AI output |
 | L09 | bulk-order, ready-to-buy | 1000-4999, within-30-days, 11-50 | 12+25+20+15+5 | 77 high | 0.90 | failed at slack-notification, 6 h | Failed Slack; draft exists |
-| L10 | recurring-supply, evaluating | 5000-19999, 1-3-months, 1-10 | 22+15+12+15+2 | 66 medium | 0.86 | failed at gmail-draft, 8 d | Failed Gmail; Slack sent |
+| L10 | recurring-supply, evaluating | 5000-19999, 1-3-months, 1-10 | 22+15+12+15+2 | 66 medium | 0.86 | failed at reply-draft, 8 d | Failed draft; Slack sent |
 | L11 | bulk-order, ready-to-buy | 5000-19999, within-30-days, 11-50 | 22+25+20+15+5 | 87 high | 0.93 | synced, 3 min | Repeat contact of L03; still processing |
 | L12 | other, not-a-buyer | -, -, - | 0+0+0+0+0 | 0 low | 0.699, low-confidence | completed, 9 d | Just below threshold; low priority still notified |
 
 `customer_inquiry_category`: the same as the AI's for L01, L03, L05, L07, L09 and L11. **Different** for L06 (`product-question`) and L10 (`bulk-order`). Given while the AI has none for L08 (`office-setup`). Null for L02, L04 and L12.
 
-Slack message IDs: L01, L02, L03, L06, L07, L08, L10, L12. Gmail draft IDs: L01, L02, L03, L07, L09. L11 has neither yet.
+Slack message IDs: L01, L02, L03, L06, L07, L08, L10, L12. Reply draft IDs: L01, L02, L03, L07, L09. L11 has neither yet.
 
 ### Runs
 

@@ -23,7 +23,7 @@ export function slackNotNeededReason(lead: Lead): string | null {
     : 'Leads without a score or a review flag are not posted to Slack.'
 }
 
-/** BUSINESS_RULES.md, "Email drafts". Returns null when a draft is called for. */
+/** BUSINESS_RULES.md, "Reply drafts". Returns null when a draft is called for. */
 export function draftNotNeededReason(lead: Lead): string | null {
   if (lead.needsReview) return 'Leads that need review get no draft.'
   if (lead.priority === 'low') return 'Low priority leads get no draft.'

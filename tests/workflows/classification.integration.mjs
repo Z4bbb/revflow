@@ -23,13 +23,13 @@ test('normal: the AI answer is stored and reaches HubSpot, and the customer keep
   const sent = ask({ customer_inquiry_category: 'support', phone: '555-010-0101' })
   await post('lead-intake', sent)
   const [row] = await settled(sent.email)
-  assert.deepEqual([row.status, row.customer_inquiry_category, row.reviewReason, row.classifiedRowId], ['synced', 'support', null, row.id])
+  assert.deepEqual([row.status, row.customer_inquiry_category, row.reviewReason, row.classifiedRowId], ['completed', 'support', null, row.id])
   assert.deepEqual({ ...aiOf(row), extracted: JSON.parse(row.extracted) }, GOOD)
   const [deal] = dealsOf(sent)
   assert.equal(deal.properties.revflow_customer_inquiry_category, 'support')
   assert.equal(deal.properties.revflow_ai_inquiry_category, 'office-setup')
   assert.equal(deal.properties.revflow_ai_intent, 'evaluating')
-  assert.equal(deal.properties.revflow_ai_notes, "Wants desks and chairs for a new office.\nConfidence: 0.86 (the AI's own estimate)\nProducts: desks, chairs\nQuantity: 25")
+  assert.ok(deal.properties.revflow_ai_notes.startsWith("Wants desks and chairs for a new office.\nConfidence: 0.86 (the AI's own estimate)\nProducts: desks, chairs\nQuantity: 25\n"))
   assert.ok(!('revflow_review_reason' in deal.properties))
 })
 
@@ -45,7 +45,7 @@ test('low confidence: kept, flagged for review, and still sent to HubSpot', asyn
   const sent = ask(); deepseek.reply = () => ({ ...GOOD, confidence: 0.69 })
   await post('lead-intake', sent)
   const [row] = await settled(sent.email)
-  assert.deepEqual([row.status, row.reviewReason, row.ai_inquiry_category, row.confidence], ['synced', 'low-confidence', 'office-setup', 0.69])
+  assert.deepEqual([row.status, row.reviewReason, row.ai_inquiry_category, row.confidence], ['completed', 'low-confidence', 'office-setup', 0.69])
   assert.equal(dealsOf(sent)[0].properties.revflow_review_reason, 'low-confidence')
 })
 
@@ -54,7 +54,7 @@ test('invalid: blank, broken or unknown answers go to review, and the lead still
     const sent = ask(); deepseek.reply = () => reply
     await post('lead-intake', sent)
     const [row] = await settled(sent.email)
-    assert.deepEqual([row.status, row.reviewReason], ['synced', 'invalid-ai-output'])
+    assert.deepEqual([row.status, row.reviewReason], ['completed', 'invalid-ai-output'])
     assert.deepEqual(aiOf(row), EMPTY)
     assert.equal(dealsOf(sent)[0].properties.revflow_review_reason, 'invalid-ai-output')
     assert.ok(!('revflow_ai_inquiry_category' in dealsOf(sent)[0].properties))
@@ -66,7 +66,7 @@ test('injection: a message that takes over the AI still cannot add a field or an
   deepseek.reply = () => ({ ...GOOD, score: 100, priority: 'high', recipient: 'boss@example.com' })
   await post('lead-intake', sent)
   const [row] = await settled(sent.email)
-  assert.deepEqual([row.status, row.reviewReason], ['synced', 'invalid-ai-output'])
+  assert.deepEqual([row.status, row.reviewReason], ['completed', 'invalid-ai-output'])
   assert.deepEqual(Object.keys(dealsOf(sent)[0].properties).sort(), ['dealname', 'dealstage', 'description', 'pipeline', 'revflow_review_reason', 'revflow_submission_id'])
 })
 
@@ -81,7 +81,7 @@ test('outage: 503 and a dropped connection are retried, leaving one contact and 
   assert.equal(dealsOf(sent).length, 0)
   deepseek.reply = null; await later(second)
   const [row] = await settled(sent.email)
-  assert.deepEqual([row.status, row.reviewReason, row.ai_inquiry_category, row.errorMessage], ['synced', null, 'office-setup', null])
+  assert.deepEqual([row.status, row.reviewReason, row.ai_inquiry_category, row.errorMessage], ['completed', null, 'office-setup', null])
   assert.deepEqual([contactsOf(sent).length, dealsOf(sent).length], [1, 1])
 })
 
@@ -90,7 +90,7 @@ test('outage: after three attempts the lead goes to HubSpot for review', async (
   await post('lead-intake', sent)
   for (const attempt of [1, 2]) await later(await failedAttempt(sent.email, attempt))
   const [row] = await settled(sent.email)
-  assert.deepEqual([row.status, row.reviewReason, deepseek.askedAbout(sent.message)], ['synced', 'ai-unavailable', 3])
+  assert.deepEqual([row.status, row.reviewReason, deepseek.askedAbout(sent.message)], ['completed', 'ai-unavailable', 3])
   assert.deepEqual(aiOf(row), EMPTY)
   assert.equal(dealsOf(sent)[0].properties.revflow_review_reason, 'ai-unavailable')
 })
@@ -101,7 +101,7 @@ test('refused: a bad key or an empty balance is not retried', async () => {
     if (status === 401) deepseek.key = 'rotated'; else deepseek.reply = () => 402
     await post('lead-intake', sent)
     const [row] = await settled(sent.email)
-    assert.deepEqual([row.status, row.reviewReason], ['synced', 'ai-unavailable'])
+    assert.deepEqual([row.status, row.reviewReason], ['completed', 'ai-unavailable'])
     assert.equal(deepseek.askedAbout(sent.message), status === 401 ? 0 : 1)
     deepseek.key = 'fake-deepseek-key'
   }
@@ -111,7 +111,7 @@ test('stopped: a record whose runs died three times goes to review without askin
   const sent = ask(); await post('lead-intake', sent); const [row] = await settled(sent.email)
   await later({ ...row, status: 'validated', attempts: 3 })
   const [after] = await settled(sent.email)
-  assert.deepEqual([after.status, after.reviewReason, deepseek.askedAbout(sent.message)], ['synced', 'ai-unavailable', 1])
+  assert.deepEqual([after.status, after.reviewReason, deepseek.askedAbout(sent.message)], ['completed', 'ai-unavailable', 1])
 })
 
 test('duplicate: five copies at once are classified once', async () => {
@@ -152,6 +152,6 @@ test('crash: killing n8n while the AI is thinking loses nothing', async () => {
   const [row] = await rowsOf(sent.email)
   assert.deepEqual([row.status, row.errorMessage], ['validated', null])
   await later(row)
-  assert.equal((await settled(sent.email))[0].status, 'synced')
+  assert.equal((await settled(sent.email))[0].status, 'completed')
   assert.deepEqual([contactsOf(sent).length, dealsOf(sent).length], [1, 1])
 }, { timeout: 120_000 })

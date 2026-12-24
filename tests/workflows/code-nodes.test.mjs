@@ -57,7 +57,9 @@ test('a resend counts as a correction only if an answer changed since the copy b
 })
 
 const prepare = new Function('$input', '$', code('04-hubspot-sync.json', 'Prepare contact and deal'))
-const prepared = (record, others = []) => prepare(input([record, ...others]), () => input([record]))[0].json
+const calculate = new Function('$input', '$', code('04-hubspot-sync.json', 'Calculate the score'))
+const scored = (record, others = []) => calculate(input([record, ...others]), () => input([record]))[0].json
+const prepared = (record, others = []) => prepare(input([scored(record, others)]), (name) => input(name === 'Confirm claim' ? [record] : [record, ...others]))[0].json
 const person = { firstName: 'Ana', lastName: 'Reyes', companyName: 'Harbor Lane', duplicateOf: null }
 
 test('HubSpot gets the newest answers, and blanks are never sent', () => {
@@ -79,16 +81,84 @@ test('an email address cannot change the request path', () => {
   assert.equal(prepared(row(1, { ...person, emailNormalized: "a/b?c#d+e'@example.com" })).contactPath, "/crm/v3/objects/contacts/a%2Fb%3Fc%23d%2Be'%40example.com?idProperty=email")
 })
 test('updating a deal never touches its name, pipeline or stage', () => {
-  assert.deepEqual(Object.keys(prepared(row(1, { ...person, processedAt: at(0) })).dealUpdate.properties), ['description'])
+  assert.deepEqual(Object.keys(prepared(row(1, { ...person, processedAt: at(0), scoreReasons: '[]' })).dealUpdate.properties), ['description'])
 })
 test('a classification is sent to HubSpot once, so that a correction made there stays', () => {
   const ai = { ai_inquiry_category: 'support', intent: 'not-a-buyer', summary: 'A chair arrived broken.', confidence: 0.6, extracted: '{"products":[],"quantity":0,"deadline":"Friday"}', reviewReason: 'low-confidence' }
   const first = prepared(row(1, { ...person, ...ai, customer_inquiry_category: 'office-setup' })).dealUpdate.properties
   assert.deepEqual([first.revflow_ai_inquiry_category, first.revflow_customer_inquiry_category, first.revflow_review_reason], ['support', 'office-setup', 'low-confidence'])
-  assert.equal(first.revflow_ai_notes, "A chair arrived broken.\nConfidence: 0.6 (the AI's own estimate)\nQuantity: 0\nDeadline: Friday")
-  const later = prepared(row(1, { ...person, ...ai, processedAt: at(0) })).dealUpdate.properties
-  assert.ok(!Object.keys(later).some((k) => /_ai_|review/.test(k)))
+  assert.equal(first.revflow_ai_notes, "A chair arrived broken.\nConfidence: 0.6 (the AI's own estimate)\nQuantity: 0\nDeadline: Friday\n\nScore: 0 of 100\nBudget: not given (+0)\nIntent: Not a buyer (+0)\nTimeline: not given (+0)\nCategory: Support (+0)\nCompany size: not given (+0)")
+  assert.deepEqual([first.revflow_score, first.hs_priority], ['0', 'low'], 'a score of 0 is a score')
+  const later = prepared(row(1, { ...person, ...ai, processedAt: at(0), scoreReasons: scored(row(1, ai)).scoreReasons })).dealUpdate.properties
+  assert.ok(!Object.keys(later).some((k) => /_ai_|review|score|priority/.test(k)))
+  const newBudget = prepared(row(1, { ...person, ...ai, processedAt: at(0), scoreReasons: scored(row(1, ai)).scoreReasons, budgetRange: '20000-plus' })).dealUpdate.properties
+  assert.deepEqual([newBudget.revflow_score, newBudget.hs_priority, 'revflow_ai_inquiry_category' in newBudget], ['30', 'low', false])
   assert.equal(prepared(row(1, { ...person, reviewReason: 'ai-unavailable' })).dealUpdate.properties.revflow_ai_inquiry_category, '', 'an old answer is cleared')
+})
+
+const POINTS = {
+  budgetRange: { '20000-plus': 30, '5000-19999': 22, '1000-4999': 12, 'under-1000': 4 },
+  intent: { 'ready-to-buy': 25, evaluating: 15, researching: 5, 'not-a-buyer': 0 },
+  timeline: { 'within-30-days': 20, '1-3-months': 12, 'over-3-months': 4, 'not-sure': 0 },
+  ai_inquiry_category: { 'office-setup': 15, 'bulk-order': 15, 'recurring-supply': 15, 'product-question': 5, support: 0, other: 0 },
+  companySize: { '201+': 10, '51-200': 8, '11-50': 5, '1-10': 2 },
+}
+test('the score is the sum of the rule table, for every combination of answers', () => {
+  const none = { budgetRange: 0, timeline: 0, companySize: 0 }
+  let combinations = [{ answers: {}, total: 0 }]
+  for (const [field, values] of Object.entries(POINTS)) {
+    const options = [...Object.entries(values), ...(field in none ? [[null, 0]] : [])]
+    combinations = combinations.flatMap(({ answers, total }) => options.map(([value, points]) => ({ answers: { ...answers, [field]: value }, total: total + points })))
+  }
+  assert.equal(combinations.length, 5 * 4 * 5 * 6 * 5)
+  for (const { answers, total } of combinations) {
+    const { score, priority, scoreReasons } = scored(row(1, answers))
+    assert.equal(score, total, JSON.stringify(answers))
+    assert.equal(priority, total >= 70 ? 'high' : total >= 40 ? 'medium' : 'low')
+    const lines = JSON.parse(scoreReasons)
+    assert.equal(lines.length, 5)
+    assert.equal(lines.reduce((sum, line) => sum + Number(/ \(\+(\d+)\)$/.exec(line)[1]), 0), total)
+  }
+})
+test('priority changes exactly at 40 and 70', () => {
+  const total = (budgetRange, intent, timeline, ai_inquiry_category, companySize) => { const { score, priority } = scored(row(1, { budgetRange, intent, timeline, ai_inquiry_category, companySize })); return [score, priority] }
+  assert.deepEqual(total('1000-4999', 'evaluating', '1-3-months', 'support', null), [39, 'low'])
+  assert.deepEqual(total(null, 'ready-to-buy', null, 'office-setup', null), [40, 'medium'])
+  assert.deepEqual(total('5000-19999', 'evaluating', '1-3-months', 'office-setup', '11-50'), [69, 'medium'])
+  assert.deepEqual(total('20000-plus', 'ready-to-buy', null, 'bulk-order', null), [70, 'high'])
+})
+test('without a usable AI answer there is no score, and the customer cannot supply one', () => {
+  assert.deepEqual(scored(row(1, { budgetRange: '20000-plus', customer_inquiry_category: 'office-setup' })), { score: null, priority: null, scoreReasons: '[]' })
+})
+test('the score uses the newest answers of this inquiry only', () => {
+  const record = row(1, { intent: 'evaluating', ai_inquiry_category: 'support', budgetRange: 'under-1000', timeline: '1-3-months' })
+  assert.equal(scored(record, [row(2, { duplicateOf: 1, budgetRange: '20000-plus', timeline: null }), row(3, { budgetRange: '5000-19999' })]).score, 30 + 15 + 12)
+})
+
+const needs = (record) => { const { needsSlack, needsDraft } = new Function('$input', '$', code('08-notifications.json', 'Decide what is needed'))(input([record]), () => input([record]))[0].json; return [needsSlack, needsDraft] }
+test('who gets a Slack message and who gets a draft', () => {
+  const lead = (priority, over) => row(1, { ...person, priority, reviewReason: null, ai_inquiry_category: 'office-setup', slackMessageId: null, replyDraftId: null, ...over })
+  assert.deepEqual([needs(lead('high')), needs(lead('medium')), needs(lead('low'))], [[true, true], [true, true], [false, false]])
+  for (const priority of ['high', 'low', null]) assert.deepEqual(needs(lead(priority, { reviewReason: 'low-confidence' })), [true, false])
+  for (const ai_inquiry_category of ['support', 'other']) assert.deepEqual(needs(lead('high', { ai_inquiry_category })), [true, false])
+  assert.deepEqual(needs(lead('high', { slackMessageId: '1.2', replyDraftId: '5' })), [false, false])
+  assert.deepEqual(needs(lead('high', { slackMessageId: 'sending' })), [false, true])
+})
+test('a Slack message is repeated only if Slack certainly did not post it', () => {
+  const judge = new Function('$input', code('08-notifications.json', 'Was it posted?'))
+  const end = (response) => { const { slackMessageId, willRetry } = judge(input([response]))[0].json; return [slackMessageId, willRetry] }
+  assert.deepEqual(end({ statusCode: 200, body: { ok: true, ts: '1.2' } }), ['1.2', false])
+  for (const response of [{ statusCode: 429, body: {} }, { statusCode: 200, body: { ok: false, error: 'ratelimited' } }, { error: { code: 'ECONNREFUSED' } }]) assert.deepEqual(end(response), [null, true])
+  for (const error of ['not_in_channel', 'channel_not_found', 'invalid_auth', 'missing_scope']) assert.deepEqual(end({ statusCode: 200, body: { ok: false, error } }), [null, false])
+  for (const response of [{ error: { code: 'ECONNRESET' } }, { error: 'timeout' }, { statusCode: 500, body: {} }, { statusCode: 200, body: {} }, { statusCode: 200, body: { ok: false, error: 'internal_error' } }]) assert.deepEqual(end(response), ['sending', false])
+})
+test('the reply draft has a text for every category that gets one, and escapes what the customer typed', () => {
+  const write = new Function('$input', '$', code('08-notifications.json', 'Write the reply draft'))
+  for (const ai_inquiry_category of ['bulk-order', 'office-setup', 'recurring-supply', 'product-question']) {
+    const { note } = write(null, (name) => input([name === 'Confirm claim' ? { ai_inquiry_category, hubspotDealId: '1', hubspotContactId: '2' } : { firstName: '<img src=x>', email: 'a@example.com' }]))[0].json
+    assert.ok(note.properties.hs_note_body.includes('Hi &lt;img src=x&gt;,'))
+    assert.ok(!/\$|%|discount|undefined/.test(note.properties.hs_note_body))
+  }
 })
 
 const checkAnswer = new Function('$input', '$', code('07-ai-classification.json', 'Check the answer'))
@@ -158,11 +228,22 @@ test('recovery tries the AI step every 5 minutes and never marks it as failed', 
   assert.equal(due(6)[0].json.attemptsLeft, true)
 })
 
+test('recovery finishes notifications, and leaves leads from before Phase 6 alone', () => {
+  const choose = new Function('$input', code('03-lead-recovery.json', 'Choose what is due'))
+  const ago = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString()
+  const synced = (id, over) => ({ id, status: 'synced', attempts: 0, submittedAt: ago(600), processedAt: ago(600), lastAttemptAt: null, scoreReasons: '[]', ...over })
+  const due = choose(input([synced(1), synced(2, { scoreReasons: null }), synced(3, { processedAt: ago(0.5) }), synced(4, { attempts: 1, lastAttemptAt: ago(4) }), synced(5, { attempts: 8, lastAttemptAt: ago(321), slackMessageId: 'sending' })]))
+  assert.deepEqual(due.map(({ json }) => [json.id, json.attemptsLeft, json.failedStep]), [[1, true, 'reply-draft'], [5, false, 'slack-notification']])
+})
+
 test('the HubSpot setup blames the right thing', () => {
   const check = (statusCode, body, created = [{ what: 'a', statusCode: 409 }]) => new Function('$input', '$', code('06-setup-hubspot.json', 'Check the result'))(input([{ statusCode, body }]), () => input(created))
-  assert.equal(check(200, { results: [{ hasUniqueValue: true }] })[0].json.ready, true)
+  const id = { name: 'revflow_submission_id', hasUniqueValue: true }
+  const priority = (...values) => ({ name: 'hs_priority', options: values.map((value) => ({ value })) })
+  assert.equal(check(200, { results: [priority('low', 'medium', 'high'), id] })[0].json.ready, true)
+  assert.throws(() => check(200, { results: [id, priority('low', 'urgent')] }), /offers: low, urgent/)
   assert.throws(() => check(429, {}), /answered 429/)
-  assert.throws(() => check(200, { results: [{ hasUniqueValue: false }] }), /does not require unique/)
+  assert.throws(() => check(200, { results: [{ ...id, hasUniqueValue: false }] }), /does not require unique/)
   assert.throws(() => check(200, {}, [{ what: 'a', statusCode: 401 }]), /401 for a/)
 })
 
@@ -170,7 +251,7 @@ test('the HubSpot setup offers exactly the answers that the form accepts', () =>
   const properties = new Function(code('06-setup-hubspot.json', 'List properties'))()
   const rules = code('01-lead-intake.json', 'Validate and normalize')
   for (const { json: { property } } of properties.filter((p) => p.json.property.description.startsWith('Answered by the customer') && p.json.property.options)) for (const { value } of property.options) assert.ok(rules.includes(`'${value}'`), `${property.name}: ${value}`)
-  assert.equal(properties.length, 9)
+  assert.equal(properties.length, 10, 'the most that the free plan allows')
 })
 
 test('recovery waits before it picks up a record', () => {
@@ -186,23 +267,26 @@ test('recovery waits before it picks up a record', () => {
 })
 
 test('every step that can fail after a claim records the failure', () => {
-  for (const [file, count, target] of [['02-lead-processing.json', 7, 'Record failed attempt'], ['04-hubspot-sync.json', 8, 'Note a local problem'], ['07-ai-classification.json', 5, 'Note a local problem']]) {
+  for (const [file, count, target] of [['02-lead-processing.json', 7, 'Record failed attempt'], ['04-hubspot-sync.json', 9, 'Note a local problem'], ['07-ai-classification.json', 5, 'Note a local problem'], ['08-notifications.json', 7, 'Note a local problem']]) {
     const { nodes, connections } = load(file)
-    // A failed request to DeepSeek is judged like any other answer.
-    const failing = nodes.filter((node) => node.onError === 'continueErrorOutput' && node.name !== 'Ask DeepSeek').map((node) => node.name)
+    // A failed request to DeepSeek or Slack is judged like any other answer.
+    const failing = nodes.filter((node) => node.onError === 'continueErrorOutput' && !['Ask DeepSeek', 'Post to Slack'].includes(node.name)).map((node) => node.name)
     assert.equal(failing.length, count, file)
     for (const name of failing) assert.equal(connections[name].main[1]?.[0]?.node, target, name)
   }
 })
 
-test('exports hold no pinned data, credentials, or outside connections except HubSpot and DeepSeek', () => {
+test('exports hold no pinned data, credentials, or outside connections except HubSpot, DeepSeek and Slack, and nothing that can send email', () => {
   const allowed = /^n8n-nodes-base\.(stickyNote|manualTrigger|scheduleTrigger|webhook|respondToWebhook|code|if|set|dataTable|executeWorkflow|executeWorkflowTrigger|stopAndError)$/
-  for (const file of ['00-setup-storage.json', '01-lead-intake.json', '02-lead-processing.json', '03-lead-recovery.json', '04-hubspot-sync.json', '05-hubspot-request.json', '06-setup-hubspot.json', '07-ai-classification.json']) {
+  for (const file of ['00-setup-storage.json', '01-lead-intake.json', '02-lead-processing.json', '03-lead-recovery.json', '04-hubspot-sync.json', '05-hubspot-request.json', '06-setup-hubspot.json', '07-ai-classification.json', '08-notifications.json']) {
     const workflow = load(file)
     assert.deepEqual(workflow.pinData, {})
+    // The node types allowed below include no email node. HubSpot can send email too, so its paths are checked as well.
+    assert.ok(!/marketing\/v|transactional|single-?send|\/emails|gmail|smtp/i.test(JSON.stringify(workflow.nodes)), `${file} can send email`)
     for (const node of workflow.nodes) {
-      if (file.startsWith('05') && node.name === 'Ask HubSpot') assert.match(node.parameters.url, /^=https:\/\/api\.hubapi\.com\{\{/)
+      if (file.startsWith('05') && ['Ask HubSpot', 'Read from HubSpot'].includes(node.name)) assert.match(node.parameters.url, /^=https:\/\/api\.hubapi\.com\{\{/)
       else if (file.startsWith('07') && node.name === 'Ask DeepSeek') assert.equal(node.parameters.url, 'https://api.deepseek.com/chat/completions')
+      else if (file.startsWith('08') && node.name === 'Post to Slack') assert.equal(node.parameters.url, 'https://slack.com/api/chat.postMessage')
       else assert.match(node.type, allowed, `${file}: ${node.name}`)
       assert.equal(node.credentials, undefined)
     }

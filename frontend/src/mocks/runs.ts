@@ -5,7 +5,7 @@ import { buildSampleLeads, sampleId } from './leads'
 
 const errorMessages: Partial<Record<string, string>> = {
   [sampleId.L09]: 'Slack did not accept the notification.',
-  [sampleId.L10]: 'The Gmail draft could not be created.',
+  [sampleId.L10]: 'The reply draft could not be created.',
 }
 
 export const unlinkedRunId = {

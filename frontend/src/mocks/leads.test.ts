@@ -80,11 +80,11 @@ describe('sample leads', () => {
     for (const lead of [l02, l04, l12]) expect(lead?.customer_inquiry_category).toBeNull()
   })
 
-  it('has the Slack and Gmail IDs the table lists', () => {
+  it('has the Slack and reply draft IDs the table lists', () => {
     const numbers = (has: (lead: Lead) => boolean) =>
       leads.flatMap((lead, index) => (has(lead) ? [index + 1] : []))
     expect(numbers((lead) => lead.slackMessageId !== null)).toEqual([1, 2, 3, 6, 7, 8, 10, 12])
-    expect(numbers((lead) => lead.gmailDraftId !== null)).toEqual([1, 2, 3, 7, 9])
+    expect(numbers((lead) => lead.replyDraftId !== null)).toEqual([1, 2, 3, 7, 9])
   })
 
   it('uses only obviously fictional contact details and no links', () => {

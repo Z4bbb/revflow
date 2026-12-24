@@ -2,12 +2,11 @@
 
 AI-assisted lead management for **Northstar Office Supply**, a fictional office supply business. A portfolio project: it must be realistic, explainable in an interview, and honest about what works. All businesses, people and leads are synthetic.
 
-## Current phase: 5, AI classification
+## Current phase: 6, scoring, Slack and reply drafts
 
-Phases 1 to 4 are done: the form posts to n8n, which validates, stores, deduplicates, and writes each request to HubSpot as a contact and a deal. Phase 5 lets DeepSeek classify the message before that write (`workflows/README.md`). The dashboard uses labeled sample data until after Phase 6. Until the owner starts the next phase, do **not**:
+Phases 1 to 5 are done: the form posts to n8n, which validates, stores and deduplicates each request, lets DeepSeek classify the message, and writes a contact and a deal to HubSpot. Phase 6 adds the score, a Slack message and a reply draft (`workflows/README.md`). The dashboard uses labeled sample data until after Phase 6. Until the owner starts the next phase, do **not**:
 
-- build scoring logic
-- connect Slack or Gmail at runtime
+- connect the dashboard to real data
 - show real customer data, or add authentication
 - create the 30-lead dataset, or deploy anything
 
@@ -17,12 +16,12 @@ Never add onboarding automation, a second CRM or unrelated features. Phases: `do
 
 Three areas are planned: a business landing page, a lead submission form, and an internal lead dashboard. Submissions follow this path:
 
-form → n8n webhook → validation → duplicate check → AI classification → deterministic scoring → HubSpot → Slack notification → Gmail draft
+form → n8n webhook → validation → duplicate check → AI classification → deterministic scoring → HubSpot → Slack notification → reply draft
 
 Rules that do not bend:
 - The LLM classifies text. Rules in code calculate the score.
 - Low-confidence classifications go to manual review.
-- Gmail creates drafts only. Nothing sends customer email automatically.
+- The reply draft is a note on the HubSpot deal. Nothing sends customer email.
 - A duplicate submission creates no second CRM record or notification.
 - The customer's category and the AI's category are separate fields. The AI never overwrites the customer's.
 - The dashboard is read-only. Edits and review decisions happen in HubSpot.
@@ -35,7 +34,8 @@ Rules that do not bend:
 | Automation | n8n in Docker Compose, local only |
 | CRM | HubSpot, also the system of record for leads |
 | AI | DeepSeek API |
-| Notifications, email | Slack, Gmail (drafts) |
+| Notifications | Slack |
+| Reply drafts | Notes in HubSpot |
 
 There is no separate backend or database. Adding either needs a documented reason and the owner's approval.
 

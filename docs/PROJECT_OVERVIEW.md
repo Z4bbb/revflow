@@ -36,7 +36,7 @@ Without automation, someone at Northstar reads each inquiry, decides whether it 
 3. An internal dashboard for viewing leads, their priority and status, and those needing review.
 4. An n8n workflow that validates, deduplicates, classifies, scores, and updates HubSpot.
 5. A Slack notification for qualifying leads.
-6. A Gmail draft for follow-up, never sent automatically.
+6. A reply draft for follow-up, saved as a note in HubSpot and never sent automatically.
 7. An evaluation using 30 fictional leads, with results reported as they are.
 
 ## Out of scope

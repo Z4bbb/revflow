@@ -15,8 +15,8 @@ const linked = (deal, contact) => hubspot.links.has(`${deal.id}-${contact.id}`)
 const failedSync = (email, attempts) => until(async () => { const [r] = await rowsOf(email); return r?.failedStep === 'crm-sync' && r.attempts === attempts && r }, `failed attempt ${attempts}`)
 const later = async (row, minutes = 6) => { await edit(row, { lastAttemptAt: minutesAgo(minutes) }); await recover() }
 
-test('setup: creates nine properties, the submission ID is unique, and running it again is fine', async () => {
-  assert.equal(hubspot.properties.size, 9)
+test('setup: creates ten properties, the submission ID is unique, and running it again is fine', async () => {
+  assert.equal(hubspot.properties.size, 10)
   assert.equal(hubspot.properties.get('revflow_submission_id').hasUniqueValue, true)
   assert.equal((await post('test-setup-hubspot')).body.ready, true)
 })
@@ -30,9 +30,10 @@ test('normal: a request becomes one contact and one linked deal with every answe
   const { dealname, ...rest } = deal.properties
   assert.match(dealname, /^Harbor Lane Studio: quote request, \d+ \w+ \d{4}$/)
   assert.deepEqual(rest, { description: sent.message, revflow_customer_inquiry_category: 'office-setup', revflow_budget_range: '20000-plus', revflow_timeline: 'within-30-days', revflow_company_size: '201+', revflow_submission_id: sent.submissionId, pipeline: 'default', dealstage: 'appointmentscheduled',
-    revflow_ai_inquiry_category: 'office-setup', revflow_ai_intent: 'evaluating', revflow_ai_notes: "Wants desks and chairs for a new office.\nConfidence: 0.86 (the AI's own estimate)\nProducts: desks, chairs\nQuantity: 25" })
+    revflow_ai_inquiry_category: 'office-setup', revflow_ai_intent: 'evaluating', revflow_ai_notes: "Wants desks and chairs for a new office.\nConfidence: 0.86 (the AI's own estimate)\nProducts: desks, chairs\nQuantity: 25\n\nScore: 90 of 100\nBudget: $20,000 or more (+30)\nIntent: Evaluating (+15)\nTimeline: Within 30 days (+20)\nCategory: Office setup (+15)\nCompany size: 201 or more (+10)",
+    revflow_score: '90', hs_priority: 'high' })
   assert.ok(linked(deal, contact))
-  assert.deepEqual([row.status, row.hubspotContactId, row.hubspotDealId, row.errorMessage], ['synced', contact.id, deal.id, null])
+  assert.deepEqual([row.status, row.hubspotContactId, row.hubspotDealId, row.errorMessage], ['completed', contact.id, deal.id, null])
   assert.ok(row.processedAt)
 })
 
@@ -82,7 +83,7 @@ test('correction: newer details that arrive during a sync are not lost', async (
   }
   await post('lead-intake', sent)
   await until(async () => (await rowsOf(sent.email))[1]?.status === 'duplicate', 'the duplicate')
-  await until(async () => { const [r] = await rowsOf(sent.email); if (['validated', 'classified'].includes(r.status)) await later(r); return r.status === 'synced' && contactsOf(sent.email)[0].properties.phone === '555-010-0333' }, 'the new phone')
+  await until(async () => { const [r] = await rowsOf(sent.email); if (['validated', 'classified'].includes(r.status)) await later(r); return r.status === 'completed' && contactsOf(sent.email)[0].properties.phone === '555-010-0333' }, 'the new phone')
   assert.equal(dealsOf(sent.submissionId).length, 1)
 })
 
@@ -126,7 +127,7 @@ test('refused: a rejected key, a missing permission or bad data is not retried',
     // After the cause is fixed, setting the row back is enough.
     hubspot.fail = null; hubspot.key = 'fake-service-key'
     await later({ ...row, status: 'classified', attempts: 0 })
-    assert.equal((await settled(sent.email))[0].status, 'synced')
+    assert.equal((await settled(sent.email))[0].status, 'completed')
   }
 })
 
@@ -140,7 +141,7 @@ test('gives up after 8 attempts, and a resend starts it again', async () => {
   await post('lead-intake', sent)
   await until(async () => (await rowsOf(sent.email))[1]?.status === 'duplicate', 'the resend')
   await later((await rowsOf(sent.email))[0])
-  assert.equal((await settled(sent.email, 2))[0].status, 'synced')
+  assert.equal((await settled(sent.email, 2))[0].status, 'completed')
 })
 
 test('upgrade: a record that Phase 4 left as validated, whatever its attempts, is synced by recovery', async () => {
@@ -149,7 +150,7 @@ test('upgrade: a record that Phase 4 left as validated, whatever its attempts, i
   const row = await failedSync(sent.email, 1)
   hubspot.fail = null
   await edit(row, { status: 'validated', attempts: 7, errorMessage: null, submittedAt: minutesAgo(600), lastAttemptAt: minutesAgo(600) }); await recover()
-  assert.equal((await settled(sent.email))[0].status, 'synced')
+  assert.equal((await settled(sent.email))[0].status, 'completed')
 })
 
 // Last, because it stops n8n.

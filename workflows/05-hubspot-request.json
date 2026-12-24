@@ -12,7 +12,7 @@
         -240
       ],
       "parameters": {
-        "content": "**The only place that holds the HubSpot credential.** Select it in \"Ask HubSpot\" after importing.\n\nAlways answers with a status code, also for errors, so that the caller decides what to do. 0 means that no answer came.",
+        "content": "**The only place that holds the HubSpot credential.** Select it in \"Ask HubSpot\" and \"Read from HubSpot\" after importing.\n\nAlways answers with a status code, also for errors, so that the caller decides what to do. 0 means that no answer came.",
         "width": 520,
         "height": 200
       }
@@ -51,13 +51,79 @@
       }
     },
     {
+      "id": "7e5f0000-0000-4000-8000-000000000402",
+      "name": "Is it only reading?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        240,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "7e5f0000-0000-4000-8000-000000000403",
+              "leftValue": "={{ $json.method === 'GET' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000401",
+      "name": "Read from HubSpot",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        -40
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.hubapi.com{{ $json.path }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "options": {
+          "timeout": 10000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
       "id": "7e5f0000-0000-4000-8000-000000000070",
       "name": "Ask HubSpot",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        240,
-        60
+        480,
+        160
       ],
       "parameters": {
         "method": "={{ $json.method }}",
@@ -92,8 +158,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        500,
-        -20
+        760,
+        -40
       ],
       "parameters": {
         "mode": "manual",
@@ -128,7 +194,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        500,
+        760,
         160
       ],
       "parameters": {
@@ -164,7 +230,43 @@
       "main": [
         [
           {
+            "node": "Is it only reading?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it only reading?": {
+      "main": [
+        [
+          {
+            "node": "Read from HubSpot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
             "node": "Ask HubSpot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read from HubSpot": {
+      "main": [
+        [
+          {
+            "node": "Answer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No answer",
             "type": "main",
             "index": 0
           }

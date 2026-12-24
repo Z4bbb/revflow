@@ -1,0 +1,1495 @@
+{
+  "id": "revflowNotify08",
+  "name": "RevFlow - Notifications",
+  "nodes": [
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000305",
+      "name": "Note 305",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -340
+      ],
+      "parameters": {
+        "content": "Runs after the lead is safe in HubSpot. **One Slack message and one reply draft at most**, and only if the rules in docs/BUSINESS_RULES.md call for them. The two are independent: one can fail without stopping the other. **Nothing here can send email.** The draft is a note on the HubSpot deal.",
+        "width": 620,
+        "height": 180
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000306",
+      "name": "Note 306",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1080,
+        -340
+      ],
+      "parameters": {
+        "content": "**Slack cannot tell whether it already got a message.** So `slackMessageId` is set to `sending` before asking. If no clear answer comes, it stays that way and the message is never repeated. A person checks the channel.\n\nSelect the Slack credential in \"Post to Slack\", and set the channel in \"Write the Slack message\".",
+        "width": 660,
+        "height": 190
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000307",
+      "name": "Notify about one record",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "rowId",
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000308",
+      "name": "Read record",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        60
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "lead_submissions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.rowId }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000313",
+      "name": "Is it waiting?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        440,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "7e5f0000-0000-4000-8000-000000000309",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "synced",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "7e5f0000-0000-4000-8000-000000000310",
+              "leftValue": "={{ Boolean($json.scoreReasons) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "7e5f0000-0000-4000-8000-000000000311",
+              "leftValue": "={{ $json.attempts }}",
+              "rightValue": 8,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            },
+            {
+              "id": "7e5f0000-0000-4000-8000-000000000312",
+              "leftValue": "={{ !$json.lastAttemptAt || Date.now() - Date.parse($json.lastAttemptAt) >= 5 * 60 * 1000 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000314",
+      "name": "Claim record",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        60
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "lead_submissions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "synced"
+            },
+            {
+              "keyName": "attempts",
+              "condition": "eq",
+              "keyValue": "={{ $json.attempts }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "attempts": "={{ $json.attempts + 1 }}",
+            "executionId": "={{ $execution.id }}",
+            "lastAttemptAt": "={{ new Date().toISOString() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "attempts",
+              "displayName": "attempts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "executionId",
+              "displayName": "executionId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lastAttemptAt",
+              "displayName": "lastAttemptAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000315",
+      "name": "Confirm claim",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        60
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "lead_submissions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Read record').item.json.id }}"
+            },
+            {
+              "keyName": "executionId",
+              "condition": "eq",
+              "keyValue": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000316",
+      "name": "Find the request and its resends",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        60
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "lead_submissions"
+        },
+        "matchType": "anyCondition",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            },
+            {
+              "keyName": "duplicateOf",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000317",
+      "name": "Decide what is needed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        60
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The rules in docs/BUSINESS_RULES.md, \"Slack notifications\" and \"Reply drafts\".\nconst record = $('Confirm claim').first().json\nconst rows = $input.all().map((item) => item.json).sort((a, b) => b.id - a.id)\nconst newest = (field) => rows.find((row) => row[field])?.[field]\n\nconst isHighOrMedium = record.priority === 'high' || record.priority === 'medium'\nconst isForSales = !['support', 'other'].includes(record.ai_inquiry_category)\nconst callsForSlack = isHighOrMedium || Boolean(record.reviewReason)\nconst callsForDraft = isHighOrMedium && !record.reviewReason && isForSales\n\nreturn [{ json: {\n  // An ID, or \"sending\" from a run that never heard back, means: do not post again.\n  needsSlack: callsForSlack && !record.slackMessageId,\n  needsDraft: callsForDraft && !record.replyDraftId,\n  firstName: newest('firstName'), email: newest('emailNormalized'), companyName: newest('companyName'),\n} }]\n"
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000319",
+      "name": "Is a Slack message needed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1540,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "7e5f0000-0000-4000-8000-000000000318",
+              "leftValue": "={{ $json.needsSlack }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000320",
+      "name": "Read the HubSpot account",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1760,
+        -60
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "revflowRequest05"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "what": "account",
+            "method": "GET",
+            "path": "/account-info/v3/details",
+            "body": "={{ {} }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "what",
+              "displayName": "what",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "method",
+              "displayName": "method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "path",
+              "displayName": "path",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "object",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000321",
+      "name": "Write the Slack message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        -60
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Goes to a channel, so it has no email address, phone number or message text. The company name was\n// typed by a stranger: escaped, and shown as plain text, it cannot mention anyone or hide a link.\nconst CHANNEL = '#revflow-leads'\nconst CATEGORIES = { 'bulk-order': 'Bulk order', 'office-setup': 'Office setup', 'recurring-supply': 'Recurring supply', 'product-question': 'Product question', support: 'Support', other: 'Other' }\nconst REASONS = { 'low-confidence': 'the AI was not confident', 'invalid-ai-output': 'the AI gave no usable answer', 'ai-unavailable': 'the AI could not be reached' }\nconst PRIORITIES = { high: 'High', medium: 'Medium', low: 'Low' }\n\nconst record = $('Confirm claim').first().json\nconst { companyName } = $('Decide what is needed').first().json\nconst escape = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')\nconst title = `New lead: ${escape(companyName)}`\n\n// The link is a convenience. Without the account details the message still goes out.\nconst { portalId, uiDomain } = $input.first().json.body ?? {}\nconst canLink = Number.isInteger(portalId) && /^[a-z0-9-]+\\.hubspot\\.com$/.test(uiDomain ?? '')\nconst lines = [\n  record.score === null ? '*Priority:* not scored' : `*Priority:* ${PRIORITIES[record.priority]} (${record.score} of 100)`,\n  `*AI category:* ${CATEGORIES[record.ai_inquiry_category] ?? 'none'}`,\n  record.reviewReason ? `*Needs review:* ${REASONS[record.reviewReason]}` : '*Needs review:* no',\n  canLink ? `<https://${uiDomain}/contacts/${portalId}/record/0-3/${record.hubspotDealId}|Open the deal in HubSpot>` : `HubSpot deal ${record.hubspotDealId}`,\n]\n\nreturn [{ json: { message: {\n  channel: CHANNEL,\n  text: title, // for the notification on a phone or desktop\n  blocks: [\n    { type: 'section', text: { type: 'plain_text', text: title, emoji: false } },\n    { type: 'section', text: { type: 'mrkdwn', text: lines.join('\\n'), verbatim: true } },\n  ],\n  unfurl_links: false, unfurl_media: false,\n} } }]\n"
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000322",
+      "name": "Note that Slack is being asked",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2200,
+        -60
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "lead_submissions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Confirm claim').first().json.id }}"
+            },
+            {
+              "keyName": "executionId",
+              "condition": "eq",
+              "keyValue": "={{ $execution.id }}"
+            },
+            {
+              "keyName": "slackMessageId",
+              "condition": "isEmpty"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "slackMessageId": "sending"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "slackMessageId",
+              "displayName": "slackMessageId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000323",
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2420,
+        -60
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://slack.com/api/chat.postMessage",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "slackApi",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Write the Slack message').first().json.message) }}",
+        "options": {
+          "timeout": 15000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000324",
+      "name": "Was it posted?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        -60
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Three possible ends. Posted: keep the ID. Clearly refused: nothing was posted, so a later try is safe.\n// Anything else is unclear, and an unclear message is not repeated.\nconst { statusCode = 0, body, error } = $input.first().json\nconst code = typeof body?.error === 'string' ? body.error : ''\nconst isLimited = statusCode === 429 || ['ratelimited', 'rate_limited'].includes(code)\nconst neverLeft = statusCode === 0 && /ENOTFOUND|ECONNREFUSED|EAI_AGAIN|credential/i.test(JSON.stringify(error ?? ''))\nconst isUnclear = ['internal_error', 'fatal_error', 'service_unavailable', 'request_timeout'].includes(code)\n\nconst posted = statusCode === 200 && body?.ok === true && typeof body.ts === 'string'\nconst refused = isLimited || neverLeft || (!posted && !isUnclear && code !== '' && statusCode < 500)\nconst problem =\n  posted ? null\n  : isLimited ? 'Slack is limiting requests.'\n  : neverLeft ? 'Slack could not be reached, or no credential is selected in \"RevFlow - Notifications\".'\n  : refused ? `Slack refused the message: ${code.replace(/[^a-z_]/g, '').slice(0, 60)}.`\n  : 'Slack did not confirm the message. Check the channel before sending it again.'\n\nreturn [{ json: { slackMessageId: posted ? body.ts : refused ? null : 'sending', willRetry: isLimited || neverLeft, problem } }]\n"
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000325",
+      "name": "Save the Slack result",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2860,
+        -60
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "lead_submissions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Confirm claim').first().json.id }}"
+            },
+            {
+              "keyName": "slackMessageId",
+              "condition": "eq",
+              "keyValue": "sending"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "slackMessageId": "={{ $json.slackMessageId }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "slackMessageId",
+              "displayName": "slackMessageId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000327",
+      "name": "Is a reply draft needed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3080,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "7e5f0000-0000-4000-8000-000000000326",
+              "leftValue": "={{ $('Decide what is needed').first().json.needsDraft }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000328",
+      "name": "Write the reply draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3300,
+        -60
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// A fixed text, not written by the AI. It promises no price, discount, stock or delivery date, because\n// RevFlow does not know them. It is a note in HubSpot: a person reads it, changes it and sends it.\nconst MARKER = 'RevFlow reply draft'\nconst TOPICS = {\n  'bulk-order': ['your order', 'So that we can prepare a quote, could you confirm the items, the quantities and the delivery address?'],\n  'office-setup': ['setting up your office', 'To help us suggest the right furniture and equipment, could you tell us the number of people and the size of the space?'],\n  'recurring-supply': ['a regular supply arrangement', 'Could you tell us which items you need, how many, and how often?'],\n  'product-question': ['our products', 'Could you tell us which product you have in mind and what you would like to use it for?'],\n}\nconst record = $('Confirm claim').first().json\nconst { firstName, email } = $('Decide what is needed').first().json\nconst [topic, question] = TOPICS[record.ai_inquiry_category]\nconst escape = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;')\nconst lines = [\n  `<strong>${MARKER}: not sent. Check it, change it, and send it yourself.</strong>`,\n  `To: ${escape(email)}`,\n  'Subject: Your request to Northstar Office Supply',\n  '',\n  `Hi ${escape(firstName)},`,\n  '',\n  `Thank you for contacting Northstar Office Supply about ${topic}. We have received your request.`,\n  '',\n  question,\n  '',\n  'Kind regards,',\n  'Northstar Office Supply',\n]\nconst link = (recordId, associationTypeId) => ({ to: { id: recordId }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId }] })\n\nreturn [{ json: {\n  marker: MARKER,\n  search: { filterGroups: [{ filters: [{ propertyName: 'associations.deal', operator: 'EQ', value: record.hubspotDealId }] }], properties: ['hs_note_body'], limit: 100 },\n  // 214 is \"note to deal\", 202 is \"note to contact\".\n  note: { properties: { hs_timestamp: new Date().toISOString(), hs_note_body: lines.join('<br>') }, associations: [link(record.hubspotDealId, 214), link(record.hubspotContactId, 202)] },\n} }]\n"
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000329",
+      "name": "Look for a draft on the deal",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        3520,
+        -60
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "revflowRequest05"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "what": "reply draft",
+            "method": "POST",
+            "path": "/crm/v3/objects/notes/search",
+            "body": "={{ $json.search }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "what",
+              "displayName": "what",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "method",
+              "displayName": "method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "path",
+              "displayName": "path",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "object",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000330",
+      "name": "Is one there already?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3740,
+        -60
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// An earlier run may have added the draft and stopped before saving its ID.\nconst { statusCode = 0, body } = $input.first().json\nconst { marker } = $('Write the reply draft').first().json\nconst searched = statusCode === 200 && Array.isArray(body?.results)\nconst existing = searched ? body.results.find((note) => (note.properties?.hs_note_body ?? '').includes(marker)) : undefined\n\nreturn [{ json: { statusCode, addDraft: searched && !existing, draftId: existing?.id ?? null } }]\n"
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000332",
+      "name": "Should it be added?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3960,
+        -60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "7e5f0000-0000-4000-8000-000000000331",
+              "leftValue": "={{ $json.addDraft }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000333",
+      "name": "Add the draft to the deal",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        4180,
+        -160
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "revflowRequest05"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "what": "reply draft",
+            "method": "POST",
+            "path": "/crm/v3/objects/notes",
+            "body": "={{ $('Write the reply draft').first().json.note }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "what",
+              "displayName": "what",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "method",
+              "displayName": "method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "path",
+              "displayName": "path",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "object",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000334",
+      "name": "Decide the outcome",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4400,
+        60
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Slack and the draft are judged separately, then become one status.\nconst MAX = 8\nconst record = $('Confirm claim').first().json\nconst ran = (name) => $(name).isExecuted ? $(name).first().json : null\nconst problems = []\n\nconst slack = ran('Was it posted?')\nif (slack?.problem) problems.push({ step: 'slack-notification', willRetry: slack.willRetry, text: slack.problem })\nif (!slack && record.slackMessageId === 'sending') problems.push({ step: 'slack-notification', willRetry: false, text: 'Slack did not confirm the message. Check the channel before sending it again.' })\n\nconst found = ran('Is one there already?')\nconst added = ran('Add the draft to the deal')\nconst isAdded = added?.statusCode >= 200 && added?.statusCode < 300 && added.body?.id\nconst replyDraftId = record.replyDraftId || found?.draftId || (isAdded ? String(added.body.id) : null)\nif ($('Decide what is needed').first().json.needsDraft && !replyDraftId) {\n  const statusCode = (added ?? found)?.statusCode ?? 0\n  const text =\n    statusCode === 0 ? 'HubSpot could not be reached for the reply draft.'\n    : statusCode === 401 ? 'HubSpot rejected the service key.'\n    : statusCode === 403 ? 'The HubSpot service key lacks a permission for notes.'\n    : `HubSpot answered ${statusCode} for the reply draft.`\n  problems.push({ step: 'reply-draft', willRetry: statusCode < 400 || [404, 408, 409, 423, 429].includes(statusCode) || statusCode >= 500, text })\n}\n\nconst willRetry = problems.some((p) => p.willRetry) && record.attempts < MAX\nreturn [{ json: {\n  status: problems.length === 0 ? 'completed' : willRetry ? 'synced' : 'failed',\n  failedStep: problems[0]?.step ?? null,\n  errorMessage: problems.map((p) => p.text).join(' ') || null,\n  replyDraftId,\n  // Kept after a problem, so that the next try waits its turn.\n  lastAttemptAt: problems.length === 0 ? null : record.lastAttemptAt,\n} }]\n"
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000335",
+      "name": "Save the outcome",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4620,
+        60
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "lead_submissions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Confirm claim').first().json.id }}"
+            },
+            {
+              "keyName": "executionId",
+              "condition": "eq",
+              "keyValue": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "={{ $json.status }}",
+            "failedStep": "={{ $json.failedStep }}",
+            "errorMessage": "={{ $json.errorMessage }}",
+            "replyDraftId": "={{ $json.replyDraftId }}",
+            "lastAttemptAt": "={{ $json.lastAttemptAt }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "failedStep",
+              "displayName": "failedStep",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "errorMessage",
+              "displayName": "errorMessage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "replyDraftId",
+              "displayName": "replyDraftId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lastAttemptAt",
+              "displayName": "lastAttemptAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000337",
+      "name": "Did something fail?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        4840,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "7e5f0000-0000-4000-8000-000000000336",
+              "leftValue": "={{ Boolean($json.errorMessage) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000339",
+      "name": "Note a local problem",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4400,
+        320
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7e5f0000-0000-4000-8000-000000000338",
+              "name": "errorMessage",
+              "type": "string",
+              "value": "A step inside n8n failed. See Executions."
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000340",
+      "name": "Record failed attempt",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4840,
+        320
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "lead_submissions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Confirm claim').first().json.id }}"
+            },
+            {
+              "keyName": "executionId",
+              "condition": "eq",
+              "keyValue": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "={{ $('Confirm claim').first().json.attempts < 8 ? 'synced' : 'failed' }}",
+            "failedStep": "={{ $('Is a reply draft needed?').isExecuted ? 'reply-draft' : 'slack-notification' }}",
+            "errorMessage": "={{ $json.errorMessage }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "failedStep",
+              "displayName": "failedStep",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "errorMessage",
+              "displayName": "errorMessage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000341",
+      "name": "Show the failure in n8n",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        5060,
+        160
+      ],
+      "parameters": {
+        "errorType": "errorMessage",
+        "errorMessage": "=Notifications failed for submission {{ $json.submissionId }}, attempt {{ $json.attempts }} of 8. {{ $json.errorMessage }}"
+      }
+    }
+  ],
+  "connections": {
+    "Notify about one record": {
+      "main": [
+        [
+          {
+            "node": "Read record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read record": {
+      "main": [
+        [
+          {
+            "node": "Is it waiting?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it waiting?": {
+      "main": [
+        [
+          {
+            "node": "Claim record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim record": {
+      "main": [
+        [
+          {
+            "node": "Confirm claim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm claim": {
+      "main": [
+        [
+          {
+            "node": "Find the request and its resends",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find the request and its resends": {
+      "main": [
+        [
+          {
+            "node": "Decide what is needed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note a local problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide what is needed": {
+      "main": [
+        [
+          {
+            "node": "Is a Slack message needed?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note a local problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is a Slack message needed?": {
+      "main": [
+        [
+          {
+            "node": "Read the HubSpot account",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is a reply draft needed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the HubSpot account": {
+      "main": [
+        [
+          {
+            "node": "Write the Slack message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the Slack message": {
+      "main": [
+        [
+          {
+            "node": "Note that Slack is being asked",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note a local problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Note that Slack is being asked": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note a local problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to Slack": {
+      "main": [
+        [
+          {
+            "node": "Was it posted?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Was it posted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Was it posted?": {
+      "main": [
+        [
+          {
+            "node": "Save the Slack result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the Slack result": {
+      "main": [
+        [
+          {
+            "node": "Is a reply draft needed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is a reply draft needed?": {
+      "main": [
+        [
+          {
+            "node": "Write the reply draft",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Decide the outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the reply draft": {
+      "main": [
+        [
+          {
+            "node": "Look for a draft on the deal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note a local problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Look for a draft on the deal": {
+      "main": [
+        [
+          {
+            "node": "Is one there already?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is one there already?": {
+      "main": [
+        [
+          {
+            "node": "Should it be added?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should it be added?": {
+      "main": [
+        [
+          {
+            "node": "Add the draft to the deal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Decide the outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add the draft to the deal": {
+      "main": [
+        [
+          {
+            "node": "Decide the outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide the outcome": {
+      "main": [
+        [
+          {
+            "node": "Save the outcome",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note a local problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the outcome": {
+      "main": [
+        [
+          {
+            "node": "Did something fail?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note a local problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Did something fail?": {
+      "main": [
+        [
+          {
+            "node": "Show the failure in n8n",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Note a local problem": {
+      "main": [
+        [
+          {
+            "node": "Record failed attempt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record failed attempt": {
+      "main": [
+        [
+          {
+            "node": "Show the failure in n8n",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Manila",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": true,
+    "executionTimeout": 120,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "active": false,
+  "pinData": {},
+  "tags": []
+}

@@ -1,6 +1,6 @@
 # Test plan
 
-This describes the evaluation planned for Phase 8. **None of it has been run.** The dataset is created in that phase. The tests already run for Phases 3 to 5 come first.
+This describes the evaluation planned for Phase 8. **None of it has been run.** The dataset is created in that phase. The tests already run for Phases 3 to 6 come first.
 
 ## Intake tests (Phase 3)
 
@@ -75,6 +75,36 @@ Seen on the way: `quantity` adds unlike things together (30 boxes and 6 cartridg
 
 Not tested against the real DeepSeek: outages, a refused key, an empty balance and unusable answers, which only the fake can produce on demand.
 
+## Scoring, Slack and draft tests (Phase 6)
+
+Automated, on 2026-12-24, with a fake Slack, HubSpot and DeepSeek:
+
+| Suite | Covers | Result |
+|---|---|---|
+| `tests/workflows/notifications.integration.mjs` | Score, Slack message and draft for strong, weak, uncertain, unclassified and support leads; five copies at once; corrections; a hostile company name; rate limits, refusals and unconfirmed messages; HubSpot failures; and killing n8n while Slack is asked | 16 of 16 |
+| `tests/workflows/classification.integration.mjs` | The Phase 5 cases, with the new steps added | 13 of 13 |
+| `tests/workflows/hubspot.integration.mjs` | The Phase 4 cases, with the new steps added | 13 of 13 |
+| `tests/workflows/intake.integration.mjs` | The Phase 3 cases, with the new steps added | 17 of 17 |
+| `tests/workflows/code-nodes.test.mjs` | Also the score for all 3,000 combinations of answers against a separate copy of the table, the limits at 39, 40, 69 and 70, when a message may be repeated, and that no workflow can send email | 35 of 35 |
+| Frontend `npm test` | The renamed reply draft step | 152 of 152 |
+
+In the first run every Docker suite failed during the HubSpot setup: a change to the HubSpot request workflow made it send no body. Reading now has its own node, and the next run passed.
+
+By hand, on 2026-12-24, from the owner's local n8n to the real DeepSeek, HubSpot test account and Slack channel, with synthetic leads:
+
+| Lead | Score | HubSpot deal | Slack message | Reply draft |
+|---|---|---|---|---|
+| Strong: 40 desks and chairs, approved budget | 98, high | 384292747001 | 1798106238.409459 | 440643898099 |
+| Weak: a question, no plans to order | 20, low | 384292747962 | None, as the rules say | None, as the rules say |
+| Unclear: "need some stuff for work, maybe" | 5, low, `low-confidence` | 384264269513 | 1798106238.413279 | None, as the rules say |
+| The strong lead again, after it had succeeded | | No new deal | No new message | No new draft |
+
+**An unplanned failure came first.** The Slack credential held the wrong kind of token, and Slack refused both messages with `not_allowed_token_type`. Both leads were already complete in HubSpot and were marked `failed` with that reason. After the token was replaced and the leads were sent again, the recovery timer posted each message, and the strong lead kept its first draft.
+
+The owner confirmed the draft and its line breaks in HubSpot, the two messages in Slack, and that the link opens the right deal. HubSpot does not document that address format, so it could change. Setup HubSpot also confirmed that the real `hs_priority` offers low, medium and high.
+
+Not tested against the real services: rate limits, a message that Slack does not confirm, a failure while the draft is written, and a crash in the middle of a notification. Only the fakes can produce these on demand.
+
 ## Dataset: 30 fictional leads
 
 Each case belongs to one primary group. The mix is proposed.
@@ -100,7 +130,7 @@ These reuse leads from the dataset and are reported separately from the 30.
 | HubSpot returns 429, then recovers | Retried after a wait; one contact |
 | HubSpot rejects the credential | Not retried; failure visible; lead recoverable |
 | Slack is unavailable | CRM record kept; failure recorded |
-| Gmail is unavailable | CRM record kept; no duplicate draft after a rerun |
+| HubSpot fails while the draft is written | CRM record kept; no duplicate draft after a rerun |
 | Rerun after a failure between steps | Completed steps are not repeated |
 
 ## Measures and targets
@@ -116,8 +146,8 @@ Targets are proposed. They are goals, not results.
 | Unneeded reviews | Normal leads flagged for review / all normal leads | At most 2 of 14 |
 | Scoring | Scores matching a hand calculation from the actual inputs | 100% |
 | Notifications | Qualifying leads with exactly one message; others with none | 100% |
-| Email drafts | Eligible leads with exactly one draft; others with none | 100% |
-| Emails sent automatically | Count in the Sent folder of the test mailbox | 0 |
+| Reply drafts | Eligible leads with exactly one draft; others with none | 100% |
+| Emails sent automatically | Workflows that contain a way to send email (automated check) | 0 |
 | Lost leads | Accepted submissions with no record and no visible failure | 0 |
 
 The scoring measure checks the arithmetic using the category the model actually returned. Wrong classifications count under category accuracy, so that each problem is counted once.
@@ -133,4 +163,4 @@ The scoring measure checks the arithmetic using the category the model actually 
 
 ## Evidence
 
-Results go in `tests/results/`: n8n execution IDs, HubSpot record IDs, and screenshots of Slack messages and Gmail drafts.
+Results go in `tests/results/`: n8n execution IDs, HubSpot record IDs, and screenshots of Slack messages and reply drafts.

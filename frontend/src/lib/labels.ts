@@ -73,5 +73,5 @@ export const failedStepLabels: Record<FailedStep, string> = {
   scoring: 'Scoring',
   'crm-sync': 'HubSpot update',
   'slack-notification': 'Slack notification',
-  'gmail-draft': 'Gmail draft',
+  'reply-draft': 'Reply draft',
 }

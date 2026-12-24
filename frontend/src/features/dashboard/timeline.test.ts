@@ -27,7 +27,7 @@ describe('deriveSteps', () => {
         'scored',
         'hubspot',
         'slack',
-        'gmail',
+        'draft',
       ])
       expect(steps.filter((step) => step.time)).toEqual([steps[0]])
     }
@@ -35,12 +35,12 @@ describe('deriveSteps', () => {
 
   it('marks every step done for a fully processed lead', () => {
     expect(new Set(Object.values(states(lead(1))))).toEqual(new Set(['done']))
-    expect(find(lead(1), 'gmail')?.text).toBe('Draft created. Review and send it in Gmail.')
+    expect(find(lead(1), 'draft')?.text).toBe('Draft added as a note in HubSpot. Review it and send it yourself.')
     expect(finishedAt(lead(1))).toBe(lead(1).processedAt)
   })
 
   it('shows HubSpot done and Slack failed, with the run details', () => {
-    expect(states(lead(9))).toMatchObject({ hubspot: 'done', slack: 'failed', gmail: 'done' })
+    expect(states(lead(9))).toMatchObject({ hubspot: 'done', slack: 'failed', draft: 'done' })
     expect(find(lead(9), 'slack')?.error).toEqual({
       errorMessage: 'Slack did not accept the notification.',
       attempts: 3,
@@ -60,22 +60,22 @@ describe('deriveSteps', () => {
       status: 'failed',
       failedStep: 'crm-sync',
       slackMessageId: null,
-      gmailDraftId: null,
+      replyDraftId: null,
     }
     expect(find(partial, 'hubspot')).toMatchObject({
       state: 'failed',
       note: 'The record may be incomplete.',
     })
-    expect(states(partial)).toMatchObject({ slack: 'unknown', gmail: 'unknown' })
+    expect(states(partial)).toMatchObject({ slack: 'unknown', draft: 'unknown' })
   })
 
   it('gives a reason for each step that is not needed', () => {
     expect(find(lead(5), 'slack')).toMatchObject({ text: 'Not needed' })
     expect(find(lead(5), 'slack')?.note).toContain('Low priority')
-    expect(find(lead(5), 'gmail')?.note).toContain('Low priority')
-    expect(find(lead(6), 'gmail')?.note).toContain('need review')
-    const support: Lead = { ...lead(1), ai_inquiry_category: 'support', gmailDraftId: null }
-    expect(find(support, 'gmail')?.note).toContain('Support and other')
+    expect(find(lead(5), 'draft')?.note).toContain('Low priority')
+    expect(find(lead(6), 'draft')?.note).toContain('need review')
+    const support: Lead = { ...lead(1), ai_inquiry_category: 'support', replyDraftId: null }
+    expect(find(support, 'draft')?.note).toContain('Support and other')
   })
 
   it('shows unusable AI output as sent to review and not scored', () => {
@@ -84,7 +84,7 @@ describe('deriveSteps', () => {
   })
 
   it('waits while processing, and has no finishing time', () => {
-    expect(states(lead(11))).toMatchObject({ slack: 'waiting', gmail: 'waiting' })
+    expect(states(lead(11))).toMatchObject({ slack: 'waiting', draft: 'waiting' })
     expect(finishedAt(lead(11))).toBeNull()
   })
 

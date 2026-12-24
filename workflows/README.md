@@ -8,10 +8,11 @@ Exported n8n workflows. The copy running in n8n and the JSON file here are separ
 | `01-lead-intake.json` | Validates a submission, saves it, answers the form | The form (`POST /webhook/lead-intake`) |
 | `02-lead-processing.json` | Checks one saved record for duplicates and marks it `validated` | Workflows 01 and 03 |
 | `03-lead-recovery.json` | Finds unfinished records and continues them | Every 5 minutes, or by hand |
-| `04-hubspot-sync.json` | Writes one classified record to HubSpot and marks it `synced` | Workflows 07 and 03 |
-| `05-hubspot-request.json` | Sends one request to HubSpot. The only place that holds the credential. | Workflows 04 and 06 |
-| `06-setup-hubspot.json` | Creates the nine deal properties in HubSpot | You, once |
+| `04-hubspot-sync.json` | Scores one classified record, writes it to HubSpot and marks it `synced` | Workflows 07 and 03 |
+| `05-hubspot-request.json` | Sends one request to HubSpot. The only place that holds the credential. | Workflows 04, 06 and 08 |
+| `06-setup-hubspot.json` | Creates the ten deal properties in HubSpot | You, once |
 | `07-ai-classification.json` | Asks DeepSeek what one validated record is about and marks it `classified`. The only place that holds the DeepSeek credential. | Workflows 02 and 03 |
+| `08-notifications.json` | Posts to Slack and adds a reply draft in HubSpot if the rules call for them, and marks the record `completed`. The only place that holds the Slack credential. | Workflows 04 and 03 |
 
 Several workflows instead of one, because recovery uses the same steps as intake, and because each step fails and is retried on its own terms.
 
@@ -28,7 +29,9 @@ form → validate ─ invalid → 400 with field errors, nothing stored
           │
         classify: claim → ask the AI → check its answer → classified, with a review reason if needed
           │
-        sync: claim → contact → deal → link them → synced
+        sync: claim → calculate the score → contact → deal → link them → synced
+          │
+        notify: claim → Slack message? → reply draft? → completed
 ```
 
 **Save first, answer second.** The visitor sees success only after the record exists. Everything later runs from that record, so it can fail and be retried without losing the lead.
@@ -46,8 +49,10 @@ form → validate ─ invalid → 400 with field errors, nothing stored
 | Save contact | One HubSpot contact per email address | Finds and updates the same contact | `crm-sync` and a reason recorded | 8 runs, waiting 5, 10, 20 ... 320 minutes | `failed` |
 | Save deal | One deal per submission ID, which HubSpot keeps unique | Finds and updates the same deal | As above | As above | `failed` |
 | Link deal to contact | One link | Same result | As above | As above | `failed` |
+| Post to Slack | One message | Cannot: the row says `sending` or holds the message ID | Rate limit or no connection: tried again. Refused or unconfirmed: `slack-notification` recorded | 8 runs, waiting as above; none after a refused or unconfirmed message | `failed` |
+| Add the reply draft | One note on the deal | Looks for the draft on the deal first | `reply-draft` and a reason recorded | 8 runs, waiting as above; none after a refused request | `failed` |
 
-If n8n is killed between any two steps, the row is still `received`, `validated` or `classified`. Recovery processes it again once the last attempt is 5 minutes old, which is longer than a run is allowed to take (2 minutes at most).
+If n8n is killed between any two steps, the row is still `received`, `validated`, `classified` or `synced`. Recovery processes it again once the last attempt is 5 minutes old, which is longer than a run is allowed to take (2 minutes at most).
 
 ## How the AI classification works
 
@@ -58,6 +63,18 @@ If n8n is killed between any two steps, the row is still `received`, `validated`
 - **A review in HubSpot is kept.** The AI fields are sent once per classification. Only a resend with a changed message is classified again.
 
 To look at classifications that failed, open **Executions**: each lead sent to review as `ai-unavailable` has a failed run that names the reason.
+
+## How the score works
+
+One Code node, "Calculate the score", holds the table from [BUSINESS_RULES.md](../docs/BUSINESS_RULES.md#scoring). It uses the customer's newest answers and the AI's category and intent. A test compares it with a separate copy of the table for every combination of answers.
+
+## How the notifications work
+
+- **After HubSpot, never before.** A Slack message always refers to a deal that exists, and a Slack problem cannot lose a lead.
+- **Slack gets no personal details:** no name of a person, email address, phone number or message. The company name was typed by a stranger, so it is shown as plain text and cannot alert the channel or hide a link.
+- **Not posted twice.** `slackMessageId` is set to `sending` before Slack is asked. An unclear answer leaves it there, and a person looks in the channel.
+- **Drafts cannot be sent.** A draft is a note on the deal, with a fixed text per category. A run first looks for an existing one, because the previous run may have stopped after adding it.
+- **Known limit:** HubSpot may need a few seconds before its search finds a new note. The wait of at least 5 minutes before another try covers that.
 
 ## How the HubSpot sync works
 
@@ -76,12 +93,13 @@ The HTTP Request node is used instead of the HubSpot node, which cannot find a d
 - In n8n, open **Data tables > lead_submissions** and look for `status` = `failed`. `failedStep` and `errorMessage` say what happened.
 - To try one again, set `status` to `received` and `attempts` to 0. Recovery picks it up. To have the AI look again, also empty `classifiedRowId`. The customer sending the same request again does the same, also while the first is still being retried.
 - After repairing a HubSpot key or permission, set the affected rows back in the same way. Rows still `validated` or `classified` with an `errorMessage` are being retried and need nothing.
+- **Only the Slack message or draft failed** (`failedStep` is `slack-notification` or `reply-draft`): the lead is complete in HubSpot. After the repair, set `status` to `synced` and `attempts` to 0. If `slackMessageId` is `sending`, first look in the channel, and empty that field only if the message is not there.
 - **A row that stays `received` for more than about 20 minutes** means that processing cannot even start: recovery is not published, or n8n cannot read or claim the record. Those errors appear only under Executions, and are retried without a limit because no attempt was used.
 - Failed runs are also listed under **Executions**, for 7 days. Successful runs are not kept, because each would hold another copy of the customer's data.
 
 ## Installing in local n8n
 
-n8n must be running and its owner account created (see the [main README](../README.md#local-n8n)). You also need a HubSpot **test account** with a service key (see the [integration guide](../docs/INTEGRATION_GUIDE.md#hubspot-rest-api-phase-4)), saved in n8n as a credential of the type **HubSpot Service Key**, and a DeepSeek API key saved as a credential of the type **DeepSeek**.
+n8n must be running and its owner account created (see the [main README](../README.md#local-n8n)). You also need a HubSpot **test account** with a service key (see the [integration guide](../docs/INTEGRATION_GUIDE.md#hubspot-rest-api-phase-4)), saved in n8n as a credential of the type **HubSpot Service Key**, and a DeepSeek API key saved as a credential of the type **DeepSeek**, and a Slack bot token saved as a credential of the type **Slack API** (see the [integration guide](../docs/INTEGRATION_GUIDE.md#slack-phase-6)).
 
 **1. Import.** In PowerShell, from the project folder:
 
@@ -93,11 +111,14 @@ docker compose exec n8n n8n import:workflow --separate --input=/tmp/workflows
 **2. Prepare the storage table.**
 - Installed before Phase 4: first open **Data tables > lead_submissions** and add two columns of the type **String**: `hubspotContactId` and `hubspotDealId`. A workflow cannot add columns to an existing table.
 - Installed before Phase 5: add five columns of the type **String** (`ai_inquiry_category`, `intent`, `summary`, `extracted`, `reviewReason`) and two of the type **Number** (`confidence`, `classifiedRowId`).
+- Installed before Phase 6: add one column of the type **Number** (`score`) and four of the type **String** (`scoreReasons`, `priority`, `slackMessageId`, `replyDraftId`).
 - Everyone: open **RevFlow - Setup Storage** and click **Execute**. It creates the table, or names any column that is missing.
 
-**3. Select the credentials.** Open **RevFlow - HubSpot Request**, open the node **Ask HubSpot**, choose your credential and save. Do the same in **RevFlow - AI Classification**, in the node **Ask DeepSeek**.
+**3. Select the credentials.** Open **RevFlow - HubSpot Request**, and choose your credential in both **Ask HubSpot** and **Read from HubSpot**, then save. Do the same in **RevFlow - AI Classification**, in the node **Ask DeepSeek**, and in **RevFlow - Notifications**, in the node **Post to Slack**.
 
-**4. Prepare HubSpot.** Publish the request workflow, then open **RevFlow - Setup HubSpot** and click **Execute**. It creates nine deal properties, skips those that exist, and is safe to run again:
+The Slack channel is in the first lines of the node **Write the Slack message**. Invite the Slack app to that channel.
+
+**4. Prepare HubSpot.** Publish the request workflow, then open **RevFlow - Setup HubSpot** and click **Execute**. It creates ten deal properties, skips those that exist, checks that HubSpot's own priority field has the expected values, and is safe to run again:
 
 ```powershell
 docker compose exec n8n n8n publish:workflow --id=revflowRequest05
@@ -107,6 +128,7 @@ docker compose restart n8n
 **5. Publish the rest**, in this order:
 
 ```powershell
+docker compose exec n8n n8n publish:workflow --id=revflowNotify08
 docker compose exec n8n n8n publish:workflow --id=revflowSync04
 docker compose exec n8n n8n publish:workflow --id=revflowClassify07
 docker compose exec n8n n8n publish:workflow --id=revflowProcess02
@@ -119,7 +141,7 @@ The order matters, because n8n refuses to publish a workflow that calls an unpub
 
 If a command answers `SQLITE_BUSY: database is locked`, n8n was using its database at that moment. Run the same command again.
 
-Records that an earlier version left as `validated` are classified and sent to HubSpot by the first recovery run. Records that are already `synced` are left alone.
+Records that an earlier version left as `validated` are classified and sent to HubSpot by the first recovery run. Records that were `synced` before Phase 6 are left alone: they get no score and cause no message.
 
 ## Tests
 
@@ -128,9 +150,10 @@ node --test tests/workflows/code-nodes.test.mjs            # rules only, about a
 node --test tests/workflows/intake.integration.mjs         # real n8n in Docker, about 2 to 3 minutes
 node --test tests/workflows/hubspot.integration.mjs        # the same, with a fake HubSpot that can fail
 node --test tests/workflows/classification.integration.mjs # the same, with a fake DeepSeek that can fail
+node --test tests/workflows/notifications.integration.mjs  # the same, with a fake Slack that can fail
 ```
 
-The last three create their own n8n containers with their own data and remove both. They never touch the RevFlow instance, the real HubSpot or the real DeepSeek, and can run at the same time. The frontend's `npm test` also checks that the form and `01-lead-intake.json` apply the same field rules.
+The last four create their own n8n containers with their own data and remove both. They never touch the RevFlow instance, the real HubSpot, DeepSeek or Slack, and can run at the same time. The frontend's `npm test` also checks that the form and `01-lead-intake.json` apply the same field rules.
 
 ## Naming
 
@@ -150,7 +173,7 @@ The last three create their own n8n containers with their own data and remove bo
 - [ ] No API keys, tokens or `Authorization` values in parameters, headers, URLs or Code nodes.
 - [ ] No pinned data or real personal information.
 - [ ] Credentials appear only as a name and ID. n8n does not export the secret, but the credential name is visible, so keep it neutral.
-- [ ] No Gmail operation other than creating a draft.
+- [ ] Nothing that can send email.
 - [ ] The file is valid JSON.
 
 ## Editing through the UI and MCP

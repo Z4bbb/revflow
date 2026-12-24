@@ -22,7 +22,7 @@ What to look for:
 - Model output used without schema validation, or low confidence that skips manual review.
 - Scores that differ from the documented rules, especially at tier boundaries.
 - Failures that are swallowed, so a lead is lost without anyone knowing.
-- Any Gmail operation other than creating a draft.
+- Anything that can send email.
 
 Report each finding as:
 

@@ -14,7 +14,7 @@ test('normal: every field is stored before the answer, then the lead is processe
   assert.deepEqual(answer.body, { submissionId: sent.submissionId })
   const [stored] = await settled('ana.reyes@example.com')
   for (const key of ['submissionId', 'source', 'firstName', 'lastName', 'email', 'phone', 'companyName', 'companySize', 'message', 'budgetRange', 'timeline', 'customer_inquiry_category']) assert.equal(stored[key], sent[key], key)
-  assert.equal(stored.status, 'synced'); assert.equal(stored.attempts, 1)
+  assert.equal(stored.status, 'completed'); assert.equal(stored.attempts, 1)
   // This is row 1, so a forged classification that got through would have been kept.
   assert.equal(stored.id, 1); assert.equal(stored.ai_inquiry_category, 'office-setup'); assert.ok(!('extra' in stored))
   assert.match(stored.submittedAt, /Z$/)
@@ -43,7 +43,7 @@ test('duplicate: the same ID again gets the same answer and is linked to the ori
   const second = await post('lead-intake', sent)
   assert.deepEqual([second.status, second.body], [first.status, first.body])
   const [a, b] = await settled(sent.email, 2)
-  assert.deepEqual([a.status, b.status, b.duplicateOf], ['synced', 'duplicate', a.id])
+  assert.deepEqual([a.status, b.status, b.duplicateOf], ['completed', 'duplicate', a.id])
 })
 
 test('duplicate: same person and message with a corrected phone keeps the correction', async () => {
@@ -58,7 +58,7 @@ test('not a duplicate: a new message, or the same one after 24 hours', async () 
   await edit(old, { submittedAt: minutesAgo(25 * 60) })
   await post('lead-intake', { ...sent, submissionId: randomUUID() })
   await post('lead-intake', { ...sent, submissionId: randomUUID(), message: 'Two whiteboards for the meeting room, please.' })
-  assert.deepEqual((await settled(sent.email, 3)).map((r) => r.status), ['synced', 'synced', 'synced'])
+  assert.deepEqual((await settled(sent.email, 3)).map((r) => r.status), ['completed', 'completed', 'completed'])
 })
 
 test('concurrent: ten copies at once leave exactly one lead', async () => {
@@ -66,7 +66,7 @@ test('concurrent: ten copies at once leave exactly one lead', async () => {
   const answers = await Promise.all(Array.from({ length: 10 }, (_, i) => post('lead-intake', i % 2 ? sent : { ...sent, submissionId: randomUUID() })))
   assert.ok(answers.every((a) => a.status === 200))
   const found = await settled(sent.email, 10)
-  assert.equal(found.filter((r) => r.status === 'synced').length, 1)
+  assert.equal(found.filter((r) => r.status === 'completed').length, 1)
   assert.equal(found.filter((r) => r.status === 'duplicate' && r.duplicateOf === found[0].id).length, 9)
 })
 
@@ -76,7 +76,7 @@ test('recovery: a record whose processing never started is processed once, even 
   const before = await claimsOf(stored)
   await Promise.all(Array.from({ length: 5 }, recover))
   const [again] = await settled(sent.email)
-  assert.equal(again.status, 'synced')
+  assert.equal(again.status, 'completed')
   assert.equal(await claimsOf(stored) - before, 1, 'exactly one run may claim the record')
 })
 
@@ -87,7 +87,7 @@ test('recovery: a record left behind by a run that died is picked up once its cl
   assert.equal((await rowsOf(sent.email))[0].status, 'received', 'left alone while a run could still be busy')
   await edit(stored, { ...dead, lastAttemptAt: minutesAgo(6) }); await recover()
   const [again] = await settled(sent.email)
-  assert.equal(again.status, 'synced')
+  assert.equal(again.status, 'completed')
 })
 
 test('failure: retried up to 3 times, then marked failed, then reopened when the customer resends', async () => {
@@ -109,7 +109,7 @@ test('failure: retried up to 3 times, then marked failed, then reopened when the
   const [reopened] = await until(async () => { const r = await rowsOf(sent.email); return r[1]?.status === 'duplicate' && r }, 'the resend')
   assert.deepEqual([reopened.status, reopened.attempts], ['received', 0])
   await edit(reopened, { lastAttemptAt: minutesAgo(6) }); await recover()
-  assert.equal((await settled(sent.email, 2))[0].status, 'synced')
+  assert.equal((await settled(sent.email, 2))[0].status, 'completed')
 })
 
 test('failure: resending while the first request is still being retried gives it three new attempts', async () => {
@@ -177,8 +177,8 @@ test('crash: killing n8n right after the answer loses nothing', async () => {
   for (const s of sent) {
     const [stored] = await rowsOf(s.email)
     assert.equal(stored?.submissionId, s.submissionId)
-    if (stored.status !== 'synced') await edit(stored, { submittedAt: minutesAgo(10), lastAttemptAt: stored.lastAttemptAt && minutesAgo(10) })
+    if (stored.status !== 'completed') await edit(stored, { submittedAt: minutesAgo(10), lastAttemptAt: stored.lastAttemptAt && minutesAgo(10) })
   }
   await recover()
-  for (const s of sent) assert.equal((await settled(s.email))[0].status, 'synced')
+  for (const s of sent) assert.equal((await settled(s.email))[0].status, 'completed')
 }, { timeout: 120_000 })

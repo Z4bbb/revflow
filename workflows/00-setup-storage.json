@@ -166,6 +166,26 @@
             {
               "name": "classifiedRowId",
               "type": "number"
+            },
+            {
+              "name": "score",
+              "type": "number"
+            },
+            {
+              "name": "scoreReasons",
+              "type": "string"
+            },
+            {
+              "name": "priority",
+              "type": "string"
+            },
+            {
+              "name": "slackMessageId",
+              "type": "string"
+            },
+            {
+              "name": "replyDraftId",
+              "type": "string"
             }
           ]
         },

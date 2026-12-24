@@ -7,7 +7,7 @@ import { statusGroup } from './status'
 export type StepState = 'done' | 'failed' | 'waiting' | 'skipped' | 'unknown'
 
 export type Step = {
-  key: 'received' | 'validated' | 'classified' | 'scored' | 'hubspot' | 'slack' | 'gmail'
+  key: 'received' | 'validated' | 'classified' | 'scored' | 'hubspot' | 'slack' | 'draft'
   title: string
   state: StepState
   text: string
@@ -22,13 +22,13 @@ const failedAt: Record<FailedStep, Step['key']> = {
   scoring: 'scored',
   'crm-sync': 'hubspot',
   'slack-notification': 'slack',
-  'gmail-draft': 'gmail',
+  'reply-draft': 'draft',
 }
 
 /** The seven steps of the automation history, from what the lead records. */
 export function deriveSteps(lead: Lead, run?: AutomationRun): Step[] {
   const processing = statusGroup(lead.status) === 'processing'
-  // Whether Slack or Gmail is called for is only known once the lead has been decided.
+  // Whether a Slack message or a draft is called for is only known once the lead has been decided.
   const decided = lead.score !== null || lead.needsReview
 
   function step(key: Step['key'], title: string, state: StepState, text: string, note?: string): Step {
@@ -47,7 +47,7 @@ export function deriveSteps(lead: Lead, run?: AutomationRun): Step[] {
   }
 
   function delivery(
-    key: 'slack' | 'gmail',
+    key: 'slack' | 'draft',
     title: string,
     id: string | null,
     doneText: string,
@@ -78,10 +78,10 @@ export function deriveSteps(lead: Lead, run?: AutomationRun): Step[] {
       : step('hubspot', 'Saved to HubSpot', 'unknown', 'Not recorded'),
     delivery('slack', 'Slack notification', lead.slackMessageId, 'Sent', slackNotNeededReason(lead)),
     delivery(
-      'gmail',
-      'Gmail draft',
-      lead.gmailDraftId,
-      'Draft created. Review and send it in Gmail.',
+      'draft',
+      'Reply draft',
+      lead.replyDraftId,
+      'Draft added as a note in HubSpot. Review it and send it yourself.',
       draftNotNeededReason(lead),
     ),
   ]

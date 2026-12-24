@@ -1,6 +1,6 @@
 ---
 name: integration-review
-description: Review an integration between RevFlow and an external service (HubSpot, DeepSeek, Slack, Gmail or an n8n webhook). Use before calling an integration done, after changing credentials or field mappings, or when an API call misbehaves.
+description: Review an integration between RevFlow and an external service (HubSpot, DeepSeek, Slack or an n8n webhook). Use before calling an integration done, after changing credentials or field mappings, or when an API call misbehaves.
 argument-hint: "[integration]"
 ---
 

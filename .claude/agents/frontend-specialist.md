@@ -14,7 +14,7 @@ Before you start:
 
 How you work:
 - The stack is React, Vite, TypeScript, Tailwind CSS, React Hook Form and Zod. Justify any other dependency before adding it; default to no UI library.
-- The browser talks only to n8n webhooks, never to HubSpot, DeepSeek, Slack or Gmail.
+- The browser talks only to n8n webhooks, never to HubSpot, DeepSeek or Slack.
 - Every `VITE_` variable ends up readable in the shipped bundle. Never put a secret in one.
 - Browser validation helps the user. n8n validates again, because anyone can call the webhook directly.
 - Treat webhook contracts and workflow logic as fixed inputs. If one needs to change, describe the change and hand it back.

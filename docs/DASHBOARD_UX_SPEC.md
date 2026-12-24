@@ -48,7 +48,7 @@ The dashboard does not link to the public site. The public footer links to the d
 | `priority` | High; Medium; Low; null shows "Not scored" |
 | `status` | `completed` Processed; `failed` Failed; `received`, `validated`, `classified`, `scored`, `synced` Processing |
 | `reviewReason` | `low-confidence` "The AI was not confident in this classification"; `invalid-ai-output` "The AI did not return a usable classification"; `ai-unavailable` "The AI could not be reached" |
-| `failedStep` | `duplicate-check` Duplicate check; `scoring` Scoring; `crm-sync` HubSpot update; `slack-notification` Slack notification; `gmail-draft` Gmail draft |
+| `failedStep` | `duplicate-check` Duplicate check; `scoring` Scoring; `crm-sync` HubSpot update; `slack-notification` Slack notification; `reply-draft` Reply draft |
 
 `reviewReason` and `failedStep` accept only the listed values, so an unknown one is caught as a contract error, not shown without a label.
 
@@ -76,7 +76,7 @@ The brief did not list needs review as a metric. It is added as the attention st
 | Qualified leads (D2) | Ready for sales follow-up | `priority` is high or medium, **and** `needsReview` is false, **and** `ai_inquiry_category` is not `support` or `other` | `priority`, `needsReview`, `ai_inquiry_category` | Number, with the visible caption "High or medium priority, no review needed. Excludes support and other." |
 | High-priority leads | Best opportunities, including uncertain ones | `priority` is high | `priority`, `needsReview` | Number, with "1 needs review" beneath when it applies |
 
-- The Qualified definition is visible text, not a tooltip, because the word means different things to different sales teams. It is the same condition that BUSINESS_RULES.md uses for creating a Gmail draft, so there is one rule to remember.
+- The Qualified definition is visible text, not a tooltip, because the word means different things to different sales teams. It is the same condition that BUSINESS_RULES.md uses for creating a reply draft, so there is one rule to remember.
 - No percentages, trends or comparisons with an earlier period. With little data they would mislead, and nobody has defined a target.
 - Not possible with the current data model, and therefore not shown: conversion rate, revenue, response time, lead owner, and won or lost.
 
@@ -219,13 +219,13 @@ RevFlow stores the final status, the failed step, two timestamps and the externa
 | Score calculated | `score` is present | "Not scored" |
 | Saved to HubSpot | `hubspotContactId` is present and `failedStep` is not `crm-sync` | Failed if it is the `failedStep`, with "The record may be incomplete"; otherwise "Not recorded" |
 | Slack notification | `slackMessageId` is present: "Sent" | Failed if it is the `failedStep`; "Not needed" if the rules do not call for one; "Waiting" while processing; otherwise "Not recorded" |
-| Gmail draft | `gmailDraftId` is present: "Draft created. Review and send it in Gmail." | Same logic as Slack |
+| Reply draft | `replyDraftId` is present: "Draft added as a note in HubSpot. Review it and send it yourself." | Same logic as Slack |
 
 "Not needed" needs a reason beside it. It follows from the documented rules: Slack is skipped for low priority leads without a review flag; a draft is skipped for low priority, for leads needing review, and when `ai_inquiry_category` is `support` or `other`.
 
 If processing finished, the last line is "Processing finished" with `processedAt`. If a run record exists, its error message, attempts and execution ID appear under the failed step.
 
-The Gmail text must never say or imply that an email was sent.
+The draft text must never say or imply that an email was sent.
 
 ### States
 
@@ -270,7 +270,7 @@ Which parts of each screen have a source today:
 | `message`, `customer_inquiry_category`, `budgetRange`, `timeline`, `intent`, `summary`, `confidence`, `extracted`, `scoreReasons`, `needsReview`, `reviewReason`, `failedStep` | Yes | **No location decided.** Must be included in the Phase 4 property design | The details page is incomplete without them |
 | `submissionId`, `submittedAt`, `processedAt` | Yes | HubSpot for `submissionId`. **No location decided** for the two times | The default sort and New leads depend on `submittedAt` |
 | Several leads for one contact | Implied by the duplicate rules | One HubSpot deal per inquiry (D6) | Low |
-| Slack and Gmail IDs, final status | Yes | n8n run record first (D5), then HubSpot | n8n must update the record again after notifications |
+| Slack and reply draft IDs, final status | Yes | n8n run record first (D5), then HubSpot | n8n must update the record again after notifications |
 | `hubspotUrl` | Added, proposed | Built by n8n | Low |
 | Runs, including those that never reached HubSpot | Added, proposed | n8n Data Table, decided in Phase 3 | Without it, HubSpot failures are invisible |
 | Time of each step | No | n8n execution history only, which is pruned | Not shown |

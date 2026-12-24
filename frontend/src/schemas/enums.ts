@@ -46,6 +46,6 @@ export const failedStepSchema = z.enum([
   'scoring',
   'crm-sync',
   'slack-notification',
-  'gmail-draft',
+  'reply-draft',
 ])
 export type FailedStep = z.infer<typeof failedStepSchema>

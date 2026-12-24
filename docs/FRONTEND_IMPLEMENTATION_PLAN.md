@@ -22,15 +22,18 @@ A visitor can read the Northstar page and complete the quote form. A sales repre
 | ID | Question | Decide in | Recommendation |
 |---|---|---|---|
 | **D7** | How is the dashboard protected? | After Phase 6, before it shows CRM data | It keeps sample data until then (confirmed 2026-12-24), because scores and AI categories do not exist earlier. n8n's own user login on the webhook is worth testing first. |
-| **D8** | Is a lead scored when the AI output is unusable? | Phase 6 | No: leave score and priority empty. A partial score would look like a real low priority. BUSINESS_RULES.md does not cover this case. |
 
-D8 affects the sample data, which uses the recommendation. The screens handle both answers.
+### Settled in Phase 6
+
+| ID | Decision |
+|---|---|
+| **D8** | A lead with unusable AI output is not scored: score and priority stay empty. A partial score would look like a real low priority. |
 
 ### Settled in Phase 3
 
 | ID | Decision |
 |---|---|
-| **D5** | Automation runs are read from the n8n Data Table `lead_submissions`. Slack and Gmail IDs will be saved there right after each step, before HubSpot is updated. |
+| **D5** | Automation runs are read from the n8n Data Table `lead_submissions`. Slack and reply draft IDs are saved there too. |
 | **D6** | One HubSpot deal per inquiry, linked to the contact. Confirmed 2026-12-24. |
 | **D9** | A resend with a corrected detail is a duplicate, but it is saved in full. Phase 4 uses the newest details for the contact. |
 | **D10** | The full request is saved before the customer is told that it arrived. Unfinished records are retried up to 3 times and then marked `failed`. The same request sent again gives a failed one new attempts. Details: [workflows/README.md](../workflows/README.md#how-intake-works). |
@@ -198,7 +201,7 @@ The form, website, dashboard and accessibility scripts were run again on the red
 | Risk | Effect | Response |
 |---|---|---|
 | Phase 4 stores fewer fields than the details page needs | Empty sections with real data | The data requirements table in DASHBOARD_UX_SPEC.md is an input to the Phase 4 property design |
-| The frontend repeats two business rules (qualified, and when Slack or Gmail is not needed) | They drift from n8n | Keep them in one file that names its source section in BUSINESS_RULES.md; move them to n8n's response if they change often |
+| The frontend repeats two business rules (qualified, and when a Slack message or a draft is not needed) | They drift from n8n | Keep them in one file that names its source section in BUSINESS_RULES.md; move them to n8n's response if they change often |
 | An accepted lead fails before HubSpot and cannot be recovered | A lost customer inquiry | Settled: saved first, retried, visible as `failed` |
 | Loading every lead at once | Slow with many leads | Acceptable at portfolio scale; the architecture document says when to change it |
 | Someone mistakes sample data for working integrations | Damages credibility | Labels on every sample screen, and in the README and demo |

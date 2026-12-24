@@ -12,8 +12,7 @@ Checked against official documentation on 2026-12-23. These tools change often, 
 | n8n lead intake webhook | Receives, checks and stores quote requests | Runtime | Tested in throwaway containers; installed in the owner's n8n on 2026-12-24 |
 | HubSpot REST API | RevFlow's CRM integration | Runtime | Working in the test account since 2026-12-24 ([results](TEST_PLAN.md#hubspot-tests-phase-4)) |
 | DeepSeek API | RevFlow's AI classification | Runtime | Working since 2026-12-24 ([results](TEST_PLAN.md#ai-classification-tests-phase-5)) |
-| Slack | RevFlow's notifications | Runtime | Phase 6 |
-| Gmail | RevFlow's draft creation | Runtime | Phase 6 |
+| Slack | RevFlow's notifications | Runtime | Working since 2026-12-24 ([results](TEST_PLAN.md#scoring-slack-and-draft-tests-phase-6)) |
 
 **MCP connections are not runtime integrations.** They let Claude Code look things up while building. RevFlow must process leads with Claude Code closed.
 
@@ -176,7 +175,7 @@ Source: [HubSpot's developer MCP documentation](https://developers.hubspot.com/d
 
 ## Runtime integrations
 
-HubSpot and DeepSeek are built. The other notes prepare for the phase that builds each one.
+All three have run against the real services.
 
 ### HubSpot REST API (Phase 4)
 
@@ -184,7 +183,8 @@ HubSpot and DeepSeek are built. The other notes prepare for the phase that build
 - **Create it inside the test account:** Development > Keys > Service keys. A key belongs to one account.
 - **Scopes:** `crm.objects.contacts.read`, `crm.objects.contacts.write`, `crm.objects.deals.read`, `crm.objects.deals.write`, `crm.schemas.deals.read`, `crm.schemas.deals.write`. The last one is only for the setup workflow and can be removed after it has run.
 - **HTTP Request node, not the HubSpot node:** the reason is in [workflows/README.md](../workflows/README.md#how-the-hubspot-sync-works).
-- **Limits:** 100 requests per 10 seconds, and 250,000 per day. One lead uses 3 to 5. The free plan lists 10 custom properties in total.
+- **Limits:** 100 requests per 10 seconds, and 250,000 per day. One lead uses 3 to 8. The free plan lists 10 custom properties in total, and RevFlow uses all of them.
+- **Reply drafts are notes.** The project's service key could create them without a change. If a draft fails with "lacks a permission for notes", add one to the service key.
 - **Test accounts expire** after 90 days unless renewed on HubSpot's Test Accounts page.
 - **Stage name:** new deals enter HubSpot's first stage, labeled "Appointment scheduled". You can rename the label to "New request" in HubSpot. The internal ID stays the same.
 
@@ -201,11 +201,11 @@ HubSpot and DeepSeek are built. The other notes prepare for the phase that build
 
 ### Slack (Phase 6)
 
-- **Authentication:** a Slack app's bot token with permission to post messages, in a workspace you control.
-- n8n 3 also asks for the app's **signing secret** when a Slack API credential is edited.
-
-### Gmail (Phase 6)
-
-- **Authentication:** Google OAuth2, with a client from Google Cloud. Use a mailbox made for the project.
-- **Operation:** Draft > Create only.
-- Google's permission for creating drafts may also allow sending, so "drafts only" is likely to depend on the workflow and its review, not on the credential. Confirm the scopes in Phase 6.
+- **Authentication:** a Slack app's bot token (`xoxb-`), in a workspace you control. The only scope it needs is `chat:write`.
+- **Credential:** save the token in n8n as a **Slack API** credential. n8n 3 also asks for the app's **signing secret**.
+- **Invite the app to the channel** with `/invite @<app name>`. Without that, Slack answers `not_in_channel`.
+- **Use the right token.** Slack answers `not_allowed_token_type` if the credential holds another kind, such as an app-level token (`xapp-`). The bot token is under **OAuth & Permissions > Bot User OAuth Token** in the Slack app settings.
+- **Channel:** set in the first lines of "Write the Slack message" in `08-notifications.json`. It is `#revflow-leads` until changed.
+- **Errors arrive with status 200.** Slack puts `"ok": false` and a reason in the body, so the status code alone proves nothing.
+- **Limit:** about one message per second per channel. After a 429, RevFlow waits and tries again.
+- **HTTP Request node, not the Slack node:** the workflow must tell a refused message from an unconfirmed one, and a test can point the request at a fake Slack.

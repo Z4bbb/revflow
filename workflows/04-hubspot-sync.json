@@ -12,7 +12,7 @@
         -280
       ],
       "parameters": {
-        "content": "Writes one classified record to HubSpot: **contact, then deal, then the link between them.** Every step first tries to update what is there and creates it only if HubSpot says it does not exist (404). Running it twice therefore changes nothing, and that is what makes retrying safe.",
+        "content": "Scores one classified record with fixed rules and writes it to HubSpot: **contact, then deal, then the link between them.** Every step first tries to update what is there and creates it only if HubSpot says it does not exist (404). Running it twice therefore changes nothing, and that is what makes retrying safe.",
         "width": 620,
         "height": 180
       }
@@ -306,13 +306,13 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1320,
+        1540,
         60
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Builds what HubSpot should hold, from the newest answers this customer gave. A blank answer never\n// replaces an earlier one, and is never sent, so it cannot erase anything in HubSpot either.\nconst record = $('Confirm claim').first().json\nconst rows = $input.all().map((item) => item.json).sort((a, b) => b.id - a.id)\nconst newest = (from, field) => from.find((row) => row[field])?.[field]\nconst filled = (values) => Object.fromEntries(Object.entries(values).filter(([, value]) => value))\n\n// The inquiry: the original and its resends. The person: every request from the same address, so\n// that a late retry of an old request cannot bring back an old phone number.\nconst inquiry = rows.filter((row) => row.id === record.id || row.duplicateOf === record.id)\nconst email = newest(inquiry, 'emailNormalized')\nconst person = rows.filter((row) => row.emailNormalized === email || inquiry.includes(row))\n\nconst day = new Date(record.submittedAt).toLocaleDateString('en-GB', { timeZone: 'Asia/Manila', day: 'numeric', month: 'short', year: 'numeric' })\nconst answers = filled({\n  description: newest(inquiry, 'message'),\n  revflow_customer_inquiry_category: newest(inquiry, 'customer_inquiry_category'),\n  revflow_budget_range: newest(inquiry, 'budgetRange'),\n  revflow_timeline: newest(inquiry, 'timeline'),\n  revflow_company_size: newest(inquiry, 'companySize'),\n})\n\n// The AI's opinion, in its own properties. It never touches the customer's category.\nconst found = record.extracted ? JSON.parse(record.extracted) : {}\nconst notes = record.summary && [\n  record.summary,\n  `Confidence: ${record.confidence} (the AI's own estimate)`,\n  found.products?.length > 0 && `Products: ${found.products.join(', ')}`,\n  found.quantity !== null && found.quantity !== undefined && `Quantity: ${found.quantity}`,\n  found.deadline && `Deadline: ${found.deadline}`,\n].filter(Boolean).join('\\n')\nconst ai = {\n  revflow_ai_inquiry_category: record.ai_inquiry_category ?? '',\n  revflow_ai_intent: record.intent ?? '',\n  revflow_review_reason: record.reviewReason ?? '',\n  revflow_ai_notes: notes || '',\n}\n// Sent once per classification, because a person may correct it in HubSpot afterwards. A new\n// classification empties processedAt. An empty text clears what an earlier classification said.\nconst isNewClassification = !record.processedAt\nconst byEmail = `/crm/v3/objects/contacts/${encodeURIComponent(email)}?idProperty=email`\nconst byId = `/crm/v3/objects/deals/${encodeURIComponent(record.submissionId)}?idProperty=revflow_submission_id`\n\nreturn [{ json: {\n  contactPath: byEmail,\n  contact: { properties: filled({ email, firstname: newest(person, 'firstName'), lastname: newest(person, 'lastName'), phone: newest(person, 'phone'), company: newest(person, 'companyName') }) },\n  dealPath: byId,\n  // Name, pipeline and stage are set once. After that they belong to the sales team.\n  dealUpdate: { properties: { ...answers, ...(isNewClassification ? ai : {}) } },\n  dealCreate: { properties: { ...answers, ...filled(ai), revflow_submission_id: record.submissionId, dealname: `${newest(inquiry, 'companyName')}: quote request, ${day}`, pipeline: 'default', dealstage: 'appointmentscheduled' } },\n} }]\n"
+        "jsCode": "// Builds what HubSpot should hold, from the newest answers this customer gave. A blank answer never\n// replaces an earlier one, and is never sent, so it cannot erase anything in HubSpot either.\nconst record = $('Confirm claim').first().json\nconst { score, priority, scoreReasons } = $input.first().json\nconst rows = $('Find all requests from this customer').all().map((item) => item.json).sort((a, b) => b.id - a.id)\nconst newest = (from, field) => from.find((row) => row[field])?.[field]\nconst filled = (values) => Object.fromEntries(Object.entries(values).filter(([, value]) => value))\n\n// The inquiry: the original and its resends. The person: every request from the same address, so\n// that a late retry of an old request cannot bring back an old phone number.\nconst inquiry = rows.filter((row) => row.id === record.id || row.duplicateOf === record.id)\nconst email = newest(inquiry, 'emailNormalized')\nconst person = rows.filter((row) => row.emailNormalized === email || inquiry.includes(row))\n\nconst day = new Date(record.submittedAt).toLocaleDateString('en-GB', { timeZone: 'Asia/Manila', day: 'numeric', month: 'short', year: 'numeric' })\nconst answers = filled({\n  description: newest(inquiry, 'message'),\n  revflow_customer_inquiry_category: newest(inquiry, 'customer_inquiry_category'),\n  revflow_budget_range: newest(inquiry, 'budgetRange'),\n  revflow_timeline: newest(inquiry, 'timeline'),\n  revflow_company_size: newest(inquiry, 'companySize'),\n})\n\n// The AI's opinion, in its own properties. It never touches the customer's category.\nconst found = record.extracted ? JSON.parse(record.extracted) : {}\nconst notes = [\n  record.summary,\n  record.confidence !== null && record.confidence !== undefined && `Confidence: ${record.confidence} (the AI's own estimate)`,\n  found.products?.length > 0 && `Products: ${found.products.join(', ')}`,\n  found.quantity !== null && found.quantity !== undefined && `Quantity: ${found.quantity}`,\n  found.deadline && `Deadline: ${found.deadline}`,\n  score !== null && `\\nScore: ${score} of 100`,\n  ...JSON.parse(scoreReasons),\n].filter(Boolean).join('\\n')\nconst ai = {\n  revflow_ai_inquiry_category: record.ai_inquiry_category ?? '',\n  revflow_ai_intent: record.intent ?? '',\n  revflow_review_reason: record.reviewReason ?? '',\n}\n// Written by RevFlow only, whenever the score or the classification is new.\nconst decision = { revflow_score: score === null ? '' : String(score), hs_priority: priority ?? '', revflow_ai_notes: notes }\n// Sent once per classification, because a person may correct it in HubSpot afterwards. A new\n// classification empties processedAt. An empty text clears what an earlier classification said.\nconst isNewClassification = !record.processedAt\nconst isNewScore = isNewClassification || scoreReasons !== record.scoreReasons\nconst byEmail = `/crm/v3/objects/contacts/${encodeURIComponent(email)}?idProperty=email`\nconst byId = `/crm/v3/objects/deals/${encodeURIComponent(record.submissionId)}?idProperty=revflow_submission_id`\n\nreturn [{ json: {\n  contactPath: byEmail,\n  contact: { properties: filled({ email, firstname: newest(person, 'firstName'), lastname: newest(person, 'lastName'), phone: newest(person, 'phone'), company: newest(person, 'companyName') }) },\n  dealPath: byId,\n  // Name, pipeline and stage are set once. After that they belong to the sales team.\n  dealUpdate: { properties: { ...answers, ...(isNewClassification ? ai : {}), ...(isNewScore ? decision : {}) } },\n  dealCreate: { properties: { ...answers, ...filled(ai), ...filled(decision), revflow_submission_id: record.submissionId, dealname: `${newest(inquiry, 'companyName')}: quote request, ${day}`, pipeline: 'default', dealstage: 'appointmentscheduled' } },\n} }]\n"
       },
       "notes": "Why Code: merges the newest answers from several rows; the automated tests run it directly.",
       "onError": "continueErrorOutput"
@@ -323,7 +323,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        1540,
+        1760,
         60
       ],
       "parameters": {
@@ -396,7 +396,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        1760,
+        1980,
         60
       ],
       "parameters": {
@@ -429,7 +429,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        1980,
+        2200,
         -60
       ],
       "parameters": {
@@ -502,7 +502,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        2200,
+        2420,
         60
       ],
       "parameters": {
@@ -544,7 +544,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        2420,
+        2640,
         60
       ],
       "parameters": {
@@ -617,7 +617,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        2640,
+        2860,
         60
       ],
       "parameters": {
@@ -650,7 +650,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        2860,
+        3080,
         -60
       ],
       "parameters": {
@@ -723,7 +723,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        3080,
+        3300,
         60
       ],
       "parameters": {
@@ -765,7 +765,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        3300,
+        3520,
         60
       ],
       "parameters": {
@@ -839,7 +839,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        3520,
+        3740,
         60
       ],
       "parameters": {
@@ -881,7 +881,7 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        3740,
+        3960,
         60
       ],
       "parameters": {
@@ -916,7 +916,11 @@
             "processedAt": "={{ new Date().toISOString() }}",
             "lastAttemptAt": "={{ null }}",
             "failedStep": "={{ null }}",
-            "errorMessage": "={{ null }}"
+            "errorMessage": "={{ null }}",
+            "attempts": "={{ 0 }}",
+            "score": "={{ $('Calculate the score').first().json.score }}",
+            "priority": "={{ $('Calculate the score').first().json.priority }}",
+            "scoreReasons": "={{ $('Calculate the score').first().json.scoreReasons }}"
           },
           "matchingColumns": [],
           "schema": [
@@ -982,6 +986,42 @@
               "display": true,
               "type": "string",
               "canBeUsedToMatch": true
+            },
+            {
+              "id": "attempts",
+              "displayName": "attempts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "score",
+              "displayName": "score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "scoreReasons",
+              "displayName": "scoreReasons",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
             }
           ],
           "attemptToConvertTypes": false,
@@ -1001,7 +1041,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3300,
+        3520,
         300
       ],
       "parameters": {
@@ -1017,7 +1057,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        3300,
+        3520,
         480
       ],
       "parameters": {
@@ -1047,7 +1087,7 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        3740,
+        3960,
         380
       ],
       "parameters": {
@@ -1125,13 +1165,72 @@
       "type": "n8n-nodes-base.stopAndError",
       "typeVersion": 1,
       "position": [
-        3960,
+        4180,
         380
       ],
       "parameters": {
         "errorType": "errorMessage",
         "errorMessage": "=HubSpot sync failed for submission {{ $json.submissionId }}, attempt {{ $json.attempts }} of 8. {{ $json.errorMessage }}"
       }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000300",
+      "name": "Calculate the score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        60
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The rules in docs/BUSINESS_RULES.md, \"Scoring\". No AI here: the same answers always give the same score.\nconst RULES = [\n  ['Budget', 'budgetRange', { '20000-plus': ['$20,000 or more', 30], '5000-19999': ['$5,000 to $19,999', 22], '1000-4999': ['$1,000 to $4,999', 12], 'under-1000': ['Under $1,000', 4] }],\n  ['Intent', 'intent', { 'ready-to-buy': ['Ready to buy', 25], evaluating: ['Evaluating', 15], researching: ['Researching', 5], 'not-a-buyer': ['Not a buyer', 0] }],\n  ['Timeline', 'timeline', { 'within-30-days': ['Within 30 days', 20], '1-3-months': ['1 to 3 months', 12], 'over-3-months': ['More than 3 months', 4], 'not-sure': ['Not sure yet', 0] }],\n  ['Category', 'ai_inquiry_category', { 'office-setup': ['Office setup', 15], 'bulk-order': ['Bulk order', 15], 'recurring-supply': ['Recurring supply', 15], 'product-question': ['Product question', 5], support: ['Support', 0], other: ['Other', 0] }],\n  ['Company size', 'companySize', { '201+': ['201 or more', 10], '51-200': ['51 to 200', 8], '11-50': ['11 to 50', 5], '1-10': ['1 to 10 people', 2] }],\n]\nconst record = $('Confirm claim').first().json\n\n// Without a usable AI answer two factors are unknown. A partial score would look like a real low one.\nif (!record.ai_inquiry_category || !record.intent) return [{ json: { score: null, priority: null, scoreReasons: '[]' } }]\n\n// The newest answers of this inquiry, as in the next step. The AI's two answers are on the record itself.\nconst inquiry = $input.all().map((item) => item.json).filter((row) => row.id === record.id || row.duplicateOf === record.id).sort((a, b) => b.id - a.id)\nconst lines = RULES.map(([factor, field, values]) => {\n  const answer = ['intent', 'ai_inquiry_category'].includes(field) ? record[field] : inquiry.find((row) => row[field])?.[field]\n  const [label, points] = values[answer] ?? ['not given', 0]\n  return { points, text: `${factor}: ${label} (+${points})` }\n})\nconst score = lines.reduce((sum, line) => sum + line.points, 0)\n\nreturn [{ json: { score, priority: score >= 70 ? 'high' : score >= 40 ? 'medium' : 'low', scoreReasons: JSON.stringify(lines.map((line) => line.text)) } }]\n"
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000301",
+      "name": "Start notifications",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        4180,
+        60
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "revflowNotify08"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "rowId": "={{ $json.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "rowId",
+              "displayName": "rowId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
@@ -1194,7 +1293,7 @@
       "main": [
         [
           {
-            "node": "Prepare contact and deal",
+            "node": "Calculate the score",
             "type": "main",
             "index": 0
           }
@@ -1408,7 +1507,13 @@
     },
     "Mark as synced": {
       "main": [
-        [],
+        [
+          {
+            "node": "Start notifications",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "Note a local problem",
@@ -1445,6 +1550,24 @@
         [
           {
             "node": "Show the failure in n8n",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate the score": {
+      "main": [
+        [
+          {
+            "node": "Prepare contact and deal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note a local problem",
             "type": "main",
             "index": 0
           }
