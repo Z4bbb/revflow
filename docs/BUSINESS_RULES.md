@@ -41,8 +41,16 @@ Details settled in Phase 3:
 
 - **Normalized** means that capitals, repeated spaces and line breaks, and character width are ignored.
 - The earliest saved record is the original, even when copies arrive at the same moment.
-- A duplicate is still saved, marked `duplicate` and linked to its original. If the customer corrected a phone number, the correction is kept, and Phase 4 uses the newest details for the contact (decision D9).
+- A duplicate is still saved, marked `duplicate` and linked to its original. If the customer corrected a phone number, the correction is kept, and HubSpot gets the newest details (decision D9).
 - If the original had **failed**, or is still being retried after a failure, a repeat gives it three new attempts. A failure is never repeated back to the customer as if it were the result (decision D10).
+
+## HubSpot records (confirmed)
+
+- One contact per email address, and **one deal per inquiry**, linked to the contact (decision D6). A second inquiry never overwrites the first.
+- Every inquiry becomes a deal, including support questions and spam, until Phase 5 can tell them apart.
+- New details replace old ones on the contact. A blank answer erases nothing.
+- RevFlow sets the deal's name, pipeline and stage only when it creates the deal. After that they belong to the sales team.
+- Companies are not created in v1. The company name is stored on the contact.
 
 ## AI classification
 

@@ -2,7 +2,7 @@
 
 AI-assisted lead management for **Northstar Office Supply**, a fictional office supply company. RevFlow is designed to take a website inquiry, classify it with AI, score it with fixed rules, record it in HubSpot, notify sales in Slack, and prepare a Gmail draft for a person to review.
 
-> **Status: Phase 3, lead intake.** The quote form can send to local n8n, which validates, stores and deduplicates requests. HubSpot, AI classification, scoring, Slack and Gmail are not built yet, and the dashboard shows sample data.
+> **Status: Phase 4, HubSpot.** The quote form can send to local n8n, which validates, stores and deduplicates requests and writes each one to HubSpot as a contact and a deal. AI classification, scoring, Slack and Gmail are not built yet, and the dashboard shows sample data.
 
 ```
 Form → n8n webhook → validate → deduplicate → classify (AI) → score (rules) → HubSpot → Slack + Gmail draft

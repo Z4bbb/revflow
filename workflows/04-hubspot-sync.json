@@ -1,0 +1,1467 @@
+{
+  "id": "revflowSync04",
+  "name": "RevFlow - HubSpot Sync",
+  "nodes": [
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000044",
+      "name": "Note 44",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -280
+      ],
+      "parameters": {
+        "content": "Writes one validated record to HubSpot: **contact, then deal, then the link between them.** Every step first tries to update what is there and creates it only if HubSpot says it does not exist (404). Running it twice therefore changes nothing, and that is what makes retrying safe.",
+        "width": 620,
+        "height": 180
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000045",
+      "name": "Note 45",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        -280
+      ],
+      "parameters": {
+        "content": "**Why not the HubSpot node:** it cannot look up a deal by its submission ID. **Why not HubSpot's \"upsert\":** it would set the deal stage back to the first one when a customer resends a request.",
+        "width": 620,
+        "height": 160
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000046",
+      "name": "Sync one record",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "rowId",
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000047",
+      "name": "Read record",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        60
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "lead_submissions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.rowId }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000048",
+      "name": "Is it waiting?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        440,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "7e5f0000-0000-4000-8000-000000001370",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "validated",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "7e5f0000-0000-4000-8000-000000001371",
+              "leftValue": "={{ $json.attempts }}",
+              "rightValue": 8,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            },
+            {
+              "id": "7e5f0000-0000-4000-8000-000000001372",
+              "leftValue": "={{ !$json.lastAttemptAt || Date.now() - Date.parse($json.lastAttemptAt) >= 5 * 60 * 1000 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000049",
+      "name": "Claim record",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        60
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "lead_submissions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "validated"
+            },
+            {
+              "keyName": "attempts",
+              "condition": "eq",
+              "keyValue": "={{ $json.attempts }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "attempts": "={{ $json.attempts + 1 }}",
+            "executionId": "={{ $execution.id }}",
+            "lastAttemptAt": "={{ new Date().toISOString() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "attempts",
+              "displayName": "attempts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "executionId",
+              "displayName": "executionId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lastAttemptAt",
+              "displayName": "lastAttemptAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000050",
+      "name": "Confirm claim",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        60
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "lead_submissions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Read record').item.json.id }}"
+            },
+            {
+              "keyName": "executionId",
+              "condition": "eq",
+              "keyValue": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000051",
+      "name": "Find all requests from this customer",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        60
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "lead_submissions"
+        },
+        "matchType": "anyCondition",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            },
+            {
+              "keyName": "duplicateOf",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            },
+            {
+              "keyName": "emailNormalized",
+              "condition": "eq",
+              "keyValue": "={{ $json.emailNormalized }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000052",
+      "name": "Prepare contact and deal",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        60
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Builds what HubSpot should hold, from the newest answers this customer gave. A blank answer never\n// replaces an earlier one, and is never sent, so it cannot erase anything in HubSpot either.\nconst record = $('Confirm claim').first().json\nconst rows = $input.all().map((item) => item.json).sort((a, b) => b.id - a.id)\nconst newest = (from, field) => from.find((row) => row[field])?.[field]\nconst filled = (values) => Object.fromEntries(Object.entries(values).filter(([, value]) => value))\n\n// The inquiry: the original and its resends. The person: every request from the same address, so\n// that a late retry of an old request cannot bring back an old phone number.\nconst inquiry = rows.filter((row) => row.id === record.id || row.duplicateOf === record.id)\nconst email = newest(inquiry, 'emailNormalized')\nconst person = rows.filter((row) => row.emailNormalized === email || inquiry.includes(row))\n\nconst day = new Date(record.submittedAt).toLocaleDateString('en-GB', { timeZone: 'Asia/Manila', day: 'numeric', month: 'short', year: 'numeric' })\nconst answers = filled({\n  description: newest(inquiry, 'message'),\n  revflow_customer_inquiry_category: newest(inquiry, 'customer_inquiry_category'),\n  revflow_budget_range: newest(inquiry, 'budgetRange'),\n  revflow_timeline: newest(inquiry, 'timeline'),\n  revflow_company_size: newest(inquiry, 'companySize'),\n})\nconst byEmail = `/crm/v3/objects/contacts/${encodeURIComponent(email)}?idProperty=email`\nconst byId = `/crm/v3/objects/deals/${encodeURIComponent(record.submissionId)}?idProperty=revflow_submission_id`\n\nreturn [{ json: {\n  contactPath: byEmail,\n  contact: { properties: filled({ email, firstname: newest(person, 'firstName'), lastname: newest(person, 'lastName'), phone: newest(person, 'phone'), company: newest(person, 'companyName') }) },\n  dealPath: byId,\n  // Name, pipeline and stage are set once. After that they belong to the sales team.\n  dealUpdate: { properties: answers },\n  dealCreate: { properties: { ...answers, revflow_submission_id: record.submissionId, dealname: `${newest(inquiry, 'companyName')}: quote request, ${day}`, pipeline: 'default', dealstage: 'appointmentscheduled' } },\n} }]\n"
+      },
+      "notes": "Why Code: merges the newest answers from several rows; the automated tests run it directly.",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000053",
+      "name": "Update contact",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1540,
+        60
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "revflowRequest05"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "what": "contact",
+            "method": "PATCH",
+            "path": "={{ $json.contactPath }}",
+            "body": "={{ $json.contact }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "what",
+              "displayName": "what",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "method",
+              "displayName": "method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "path",
+              "displayName": "path",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "object",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000054",
+      "name": "Is the contact new?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1760,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "7e5f0000-0000-4000-8000-000000001430",
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": 404,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000055",
+      "name": "Create contact",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1980,
+        -60
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "revflowRequest05"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "what": "contact",
+            "method": "POST",
+            "path": "/crm/v3/objects/contacts",
+            "body": "={{ $('Prepare contact and deal').first().json.contact }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "what",
+              "displayName": "what",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "method",
+              "displayName": "method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "path",
+              "displayName": "path",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "object",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000056",
+      "name": "Is the contact saved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2200,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "7e5f0000-0000-4000-8000-000000001450",
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": 200,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "7e5f0000-0000-4000-8000-000000001451",
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": 300,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000057",
+      "name": "Update deal",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        2420,
+        60
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "revflowRequest05"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "what": "deal",
+            "method": "PATCH",
+            "path": "={{ $('Prepare contact and deal').first().json.dealPath }}",
+            "body": "={{ $('Prepare contact and deal').first().json.dealUpdate }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "what",
+              "displayName": "what",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "method",
+              "displayName": "method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "path",
+              "displayName": "path",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "object",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000058",
+      "name": "Is the deal new?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2640,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "7e5f0000-0000-4000-8000-000000001470",
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": 404,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000059",
+      "name": "Create deal",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        2860,
+        -60
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "revflowRequest05"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "what": "deal",
+            "method": "POST",
+            "path": "/crm/v3/objects/deals",
+            "body": "={{ $('Prepare contact and deal').first().json.dealCreate }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "what",
+              "displayName": "what",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "method",
+              "displayName": "method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "path",
+              "displayName": "path",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "object",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000060",
+      "name": "Is the deal saved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3080,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "7e5f0000-0000-4000-8000-000000001490",
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": 200,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "7e5f0000-0000-4000-8000-000000001491",
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": 300,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000061",
+      "name": "Link deal to contact",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        3300,
+        60
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "revflowRequest05"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "what": "link",
+            "method": "PUT",
+            "path": "=/crm/v4/objects/deals/{{ $json.body.id }}/associations/default/contacts/{{ $('Is the contact saved?').first().json.body.id }}",
+            "body": "={{ {} }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "what",
+              "displayName": "what",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "method",
+              "displayName": "method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "path",
+              "displayName": "path",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "object",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueErrorOutput",
+      "notes": "Linking twice has no effect."
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000062",
+      "name": "Are they linked?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3520,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "7e5f0000-0000-4000-8000-000000001510",
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": 200,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "7e5f0000-0000-4000-8000-000000001511",
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": 300,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000063",
+      "name": "Mark as synced",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3740,
+        60
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "lead_submissions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Confirm claim').first().json.id }}"
+            },
+            {
+              "keyName": "executionId",
+              "condition": "eq",
+              "keyValue": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "synced",
+            "hubspotContactId": "={{ String($('Is the contact saved?').first().json.body.id) }}",
+            "hubspotDealId": "={{ String($('Is the deal saved?').first().json.body.id) }}",
+            "processedAt": "={{ new Date().toISOString() }}",
+            "lastAttemptAt": "={{ null }}",
+            "failedStep": "={{ null }}",
+            "errorMessage": "={{ null }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "hubspotContactId",
+              "displayName": "hubspotContactId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "hubspotDealId",
+              "displayName": "hubspotDealId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "processedAt",
+              "displayName": "processedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lastAttemptAt",
+              "displayName": "lastAttemptAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "failedStep",
+              "displayName": "failedStep",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "errorMessage",
+              "displayName": "errorMessage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "onError": "continueErrorOutput",
+      "notes": "Only if this run still owns the record. If newer details arrived meanwhile, the record stays validated and is synced again."
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000064",
+      "name": "Can it be tried again?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3300,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Decides whether trying again can help. HubSpot's own message is left out because it can repeat\n// customer data; its error ID is enough to find the request in HubSpot's logs.\nconst { what, statusCode, body } = $input.first().json\nconst id = typeof body?.correlationId === 'string' ? ` HubSpot error ID: ${body.correlationId}.` : ''\nconst temporary = statusCode === 0 || statusCode === 404 || statusCode === 408 || statusCode === 409 || statusCode === 423 || statusCode === 429 || statusCode === 477 || statusCode >= 500\nconst reason =\n  statusCode === 0 ? 'HubSpot could not be reached, or no credential is selected in \"RevFlow - HubSpot Request\".'\n  : statusCode === 401 ? 'HubSpot rejected the service key.'\n  : statusCode === 403 ? 'The HubSpot service key lacks a permission.'\n  : statusCode === 429 ? 'HubSpot is limiting requests.'\n  : `HubSpot answered ${statusCode} for the ${what}.`\n\nreturn [{ json: { willRetry: temporary && $('Confirm claim').first().json.attempts < 8, errorMessage: reason + id } }]\n"
+      },
+      "notes": "Why Code: sorts HubSpot answers into temporary and permanent; the automated tests run it directly."
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000065",
+      "name": "Note a local problem",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3300,
+        480
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7e5f0000-0000-4000-8000-000000000001",
+              "name": "willRetry",
+              "type": "boolean",
+              "value": "={{ $('Confirm claim').first().json.attempts < 8 }}"
+            },
+            {
+              "id": "7e5f0000-0000-4000-8000-000000000002",
+              "name": "errorMessage",
+              "type": "string",
+              "value": "A step inside n8n failed. See Executions."
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000066",
+      "name": "Record failed attempt",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3740,
+        380
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "lead_submissions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Confirm claim').first().json.id }}"
+            },
+            {
+              "keyName": "executionId",
+              "condition": "eq",
+              "keyValue": "={{ $execution.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "={{ $json.willRetry ? 'validated' : 'failed' }}",
+            "failedStep": "crm-sync",
+            "errorMessage": "={{ $json.errorMessage }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "failedStep",
+              "displayName": "failedStep",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "errorMessage",
+              "displayName": "errorMessage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000067",
+      "name": "Show the failure in n8n",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        3960,
+        380
+      ],
+      "parameters": {
+        "errorType": "errorMessage",
+        "errorMessage": "=HubSpot sync failed for submission {{ $json.submissionId }}, attempt {{ $json.attempts }} of 8. {{ $json.errorMessage }}"
+      }
+    }
+  ],
+  "connections": {
+    "Sync one record": {
+      "main": [
+        [
+          {
+            "node": "Read record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read record": {
+      "main": [
+        [
+          {
+            "node": "Is it waiting?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it waiting?": {
+      "main": [
+        [
+          {
+            "node": "Claim record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim record": {
+      "main": [
+        [
+          {
+            "node": "Confirm claim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm claim": {
+      "main": [
+        [
+          {
+            "node": "Find all requests from this customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find all requests from this customer": {
+      "main": [
+        [
+          {
+            "node": "Prepare contact and deal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note a local problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare contact and deal": {
+      "main": [
+        [
+          {
+            "node": "Update contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note a local problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update contact": {
+      "main": [
+        [
+          {
+            "node": "Is the contact new?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note a local problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is the contact new?": {
+      "main": [
+        [
+          {
+            "node": "Create contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is the contact saved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create contact": {
+      "main": [
+        [
+          {
+            "node": "Is the contact saved?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note a local problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is the contact saved?": {
+      "main": [
+        [
+          {
+            "node": "Update deal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Can it be tried again?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update deal": {
+      "main": [
+        [
+          {
+            "node": "Is the deal new?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note a local problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is the deal new?": {
+      "main": [
+        [
+          {
+            "node": "Create deal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is the deal saved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create deal": {
+      "main": [
+        [
+          {
+            "node": "Is the deal saved?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note a local problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is the deal saved?": {
+      "main": [
+        [
+          {
+            "node": "Link deal to contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Can it be tried again?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Link deal to contact": {
+      "main": [
+        [
+          {
+            "node": "Are they linked?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note a local problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Are they linked?": {
+      "main": [
+        [
+          {
+            "node": "Mark as synced",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Can it be tried again?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark as synced": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Note a local problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Can it be tried again?": {
+      "main": [
+        [
+          {
+            "node": "Record failed attempt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Note a local problem": {
+      "main": [
+        [
+          {
+            "node": "Record failed attempt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record failed attempt": {
+      "main": [
+        [
+          {
+            "node": "Show the failure in n8n",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Manila",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": true,
+    "executionTimeout": 120,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "active": false,
+  "pinData": {},
+  "tags": []
+}

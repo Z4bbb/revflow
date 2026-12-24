@@ -1,0 +1,267 @@
+{
+  "id": "revflowSetup06",
+  "name": "RevFlow - Setup HubSpot",
+  "nodes": [
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000073",
+      "name": "Note 73",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -200
+      ],
+      "parameters": {
+        "content": "Run once by hand after selecting the credential in \"RevFlow - HubSpot Request\". Creates five deal properties. Safe to run again.",
+        "width": 520,
+        "height": 160
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000074",
+      "name": "Run once by hand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000075",
+      "name": "List properties",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        60
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The five custom deal properties. HubSpot's free plan allows 10 in total.\nconst labels = {\n  revflow_customer_inquiry_category: ['Customer inquiry category', { 'bulk-order': 'Bulk order', 'office-setup': 'Office setup', 'recurring-supply': 'Recurring supply', 'product-question': 'Product question', support: 'Support', other: 'Other' }],\n  revflow_budget_range: ['Budget range (USD)', { 'under-1000': 'Under $1,000', '1000-4999': '$1,000 to $4,999', '5000-19999': '$5,000 to $19,999', '20000-plus': '$20,000 or more' }],\n  revflow_timeline: ['Timeline', { 'within-30-days': 'Within 30 days', '1-3-months': '1 to 3 months', 'over-3-months': 'More than 3 months', 'not-sure': 'Not sure yet' }],\n  revflow_company_size: ['Company size', { '1-10': '1 to 10', '11-50': '11 to 50', '51-200': '51 to 200', '201+': '201 or more' }],\n}\nconst base = { groupName: 'dealinformation' }\nconst id = { ...base, name: 'revflow_submission_id', label: 'RevFlow submission ID', type: 'string', fieldType: 'text', hasUniqueValue: true, description: 'Set by RevFlow. Prevents a second deal for the same request.' }\nconst choices = Object.entries(labels).map(([name, [label, options]]) => ({\n  ...base, name, label, type: 'enumeration', fieldType: 'select', description: 'Answered by the customer in the quote form.',\n  options: Object.entries(options).map(([value, text], displayOrder) => ({ value, label: text, displayOrder, hidden: false })),\n}))\n\nreturn [id, ...choices].map((property) => ({ json: { name: property.name, property } }))\n"
+      },
+      "notes": "Why Code: a list of definitions with their options; the automated tests compare them with the form."
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000076",
+      "name": "Create property",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        440,
+        60
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "revflowRequest05"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "what": "={{ $json.name }}",
+            "method": "POST",
+            "path": "/crm/v3/properties/deals",
+            "body": "={{ $json.property }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "what",
+              "displayName": "what",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "method",
+              "displayName": "method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "path",
+              "displayName": "path",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "object",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000077",
+      "name": "Read submission ID property",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        660,
+        60
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "revflowRequest05"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "what": "check",
+            "method": "POST",
+            "path": "/crm/v3/properties/deals/batch/read",
+            "body": "={{ { archived: false, dataSensitivity: \"non_sensitive\", inputs: [{ name: \"revflow_submission_id\" }] } }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "what",
+              "displayName": "what",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "method",
+              "displayName": "method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "path",
+              "displayName": "path",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "object",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000078",
+      "name": "Check the result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        60
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// \"Already exists\" (409) is fine, so that the setup can run again. Then checks what is really there.\nconst created = $('Create property').all().map((item) => item.json)\nconst refused = created.filter((r) => r.statusCode !== 409 && !(r.statusCode >= 200 && r.statusCode < 300))\nif (refused.length > 0) throw new Error(`HubSpot answered ${refused.map((r) => `${r.statusCode} for ${r.what}`).join(', ')}. 0 = not reached or no credential, 401 = wrong key, 403 = missing scope.`)\n\nconst check = $input.first().json\nif (check.statusCode < 200 || check.statusCode >= 300) throw new Error(`The properties could not be checked: HubSpot answered ${check.statusCode}. Run this again.`)\nconst id = check.body?.results?.[0]\nif (id?.hasUniqueValue !== true) throw new Error('revflow_submission_id does not require unique values. Delete it in HubSpot and run this again.')\n\nreturn [{ json: { ready: true, properties: created.map((r) => r.what) } }]\n"
+      },
+      "notes": "Why Code: turns several answers into one clear message."
+    }
+  ],
+  "connections": {
+    "Run once by hand": {
+      "main": [
+        [
+          {
+            "node": "List properties",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List properties": {
+      "main": [
+        [
+          {
+            "node": "Create property",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create property": {
+      "main": [
+        [
+          {
+            "node": "Read submission ID property",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read submission ID property": {
+      "main": [
+        [
+          {
+            "node": "Check the result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Manila",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": true,
+    "executionTimeout": 60,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "active": false,
+  "pinData": {},
+  "tags": []
+}

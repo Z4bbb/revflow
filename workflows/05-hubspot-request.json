@@ -1,0 +1,205 @@
+{
+  "id": "revflowRequest05",
+  "name": "RevFlow - HubSpot Request",
+  "nodes": [
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000068",
+      "name": "Note 68",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -240
+      ],
+      "parameters": {
+        "content": "**The only place that holds the HubSpot credential.** Select it in \"Ask HubSpot\" after importing.\n\nAlways answers with a status code, also for errors, so that the caller decides what to do. 0 means that no answer came.",
+        "width": 520,
+        "height": 200
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000069",
+      "name": "Request",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "what",
+              "type": "string"
+            },
+            {
+              "name": "method",
+              "type": "string"
+            },
+            {
+              "name": "path",
+              "type": "string"
+            },
+            {
+              "name": "body",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000070",
+      "name": "Ask HubSpot",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        60
+      ],
+      "parameters": {
+        "method": "={{ $json.method }}",
+        "url": "=https://api.hubapi.com{{ $json.path }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body ?? {}) }}",
+        "options": {
+          "timeout": 10000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000071",
+      "name": "Answer",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        500,
+        -20
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7e5f0000-0000-4000-8000-000000000001",
+              "name": "what",
+              "type": "string",
+              "value": "={{ $('Request').item.json.what }}"
+            },
+            {
+              "id": "7e5f0000-0000-4000-8000-000000000002",
+              "name": "statusCode",
+              "type": "number",
+              "value": "={{ $json.statusCode }}"
+            },
+            {
+              "id": "7e5f0000-0000-4000-8000-000000000003",
+              "name": "body",
+              "type": "object",
+              "value": "={{ $json.body ?? {} }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000072",
+      "name": "No answer",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        500,
+        160
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7e5f0000-0000-4000-8000-000000000001",
+              "name": "what",
+              "type": "string",
+              "value": "={{ $('Request').item.json.what }}"
+            },
+            {
+              "id": "7e5f0000-0000-4000-8000-000000000002",
+              "name": "statusCode",
+              "type": "number",
+              "value": "={{ 0 }}"
+            },
+            {
+              "id": "7e5f0000-0000-4000-8000-000000000003",
+              "name": "body",
+              "type": "object",
+              "value": "={{ {} }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Request": {
+      "main": [
+        [
+          {
+            "node": "Ask HubSpot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask HubSpot": {
+      "main": [
+        [
+          {
+            "node": "Answer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Manila",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": true,
+    "executionTimeout": 60,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "active": false,
+  "pinData": {},
+  "tags": []
+}

@@ -3,8 +3,8 @@
   "name": "RevFlow - Lead Processing",
   "nodes": [
     {
-      "id": "7e5f0000-0000-4000-8000-000000000014",
-      "name": "Note 14",
+      "id": "7e5f0000-0000-4000-8000-000000000015",
+      "name": "Note 15",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -18,22 +18,22 @@
       }
     },
     {
-      "id": "7e5f0000-0000-4000-8000-000000000015",
-      "name": "Note 15",
+      "id": "7e5f0000-0000-4000-8000-000000000016",
+      "name": "Note 16",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1980,
+        2860,
         -260
       ],
       "parameters": {
-        "content": "**Phase 4 continues from \"Mark as validated\".** A validated record is saved, checked and not a duplicate. Nothing after that point is built yet.\n\nBefore adding steps: claiming and recovery only look at `received`, so they must also cover the new statuses.",
+        "content": "**A validated record** is saved, checked and not a duplicate. \"RevFlow - HubSpot Sync\" takes over from there, with its own attempts. If it cannot start, recovery finds the record.",
         "width": 420,
-        "height": 180
+        "height": 160
       }
     },
     {
-      "id": "7e5f0000-0000-4000-8000-000000000016",
+      "id": "7e5f0000-0000-4000-8000-000000000017",
       "name": "Process one record",
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.3,
@@ -54,7 +54,7 @@
       }
     },
     {
-      "id": "7e5f0000-0000-4000-8000-000000000017",
+      "id": "7e5f0000-0000-4000-8000-000000000018",
       "name": "Read record",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
@@ -87,7 +87,7 @@
       "waitBetweenTries": 1000
     },
     {
-      "id": "7e5f0000-0000-4000-8000-000000000018",
+      "id": "7e5f0000-0000-4000-8000-000000000019",
       "name": "Is it waiting?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
@@ -106,7 +106,7 @@
           "combinator": "and",
           "conditions": [
             {
-              "id": "7e5f0000-0000-4000-8000-000000001070",
+              "id": "7e5f0000-0000-4000-8000-000000001080",
               "leftValue": "={{ $json.status }}",
               "rightValue": "received",
               "operator": {
@@ -115,7 +115,7 @@
               }
             },
             {
-              "id": "7e5f0000-0000-4000-8000-000000001071",
+              "id": "7e5f0000-0000-4000-8000-000000001081",
               "leftValue": "={{ $json.attempts }}",
               "rightValue": 3,
               "operator": {
@@ -124,7 +124,7 @@
               }
             },
             {
-              "id": "7e5f0000-0000-4000-8000-000000001072",
+              "id": "7e5f0000-0000-4000-8000-000000001082",
               "leftValue": "={{ !$json.lastAttemptAt || Date.now() - Date.parse($json.lastAttemptAt) >= 5 * 60 * 1000 }}",
               "rightValue": "",
               "operator": {
@@ -139,7 +139,7 @@
       }
     },
     {
-      "id": "7e5f0000-0000-4000-8000-000000000019",
+      "id": "7e5f0000-0000-4000-8000-000000000020",
       "name": "Claim record",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
@@ -219,7 +219,7 @@
       }
     },
     {
-      "id": "7e5f0000-0000-4000-8000-000000000020",
+      "id": "7e5f0000-0000-4000-8000-000000000021",
       "name": "Confirm claim",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
@@ -257,7 +257,7 @@
       "waitBetweenTries": 1000
     },
     {
-      "id": "7e5f0000-0000-4000-8000-000000000021",
+      "id": "7e5f0000-0000-4000-8000-000000000022",
       "name": "Find records with same email or ID",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
@@ -296,7 +296,7 @@
       "onError": "continueErrorOutput"
     },
     {
-      "id": "7e5f0000-0000-4000-8000-000000000022",
+      "id": "7e5f0000-0000-4000-8000-000000000023",
       "name": "Look for the original",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -307,13 +307,13 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// A record is a duplicate if an EARLIER record has the same submissionId, or the same email and\n// message within 24 hours. Every record is saved before it is compared, and the lowest row number\n// wins, so copies that arrive at the same moment agree on which one is the original.\nconst DAY = 24 * 60 * 60 * 1000\nconst record = $('Confirm claim').first().json\nconst normalize = (text) => text.normalize('NFKC').toLowerCase().replace(/\\s+/g, ' ').trim()\nconst message = normalize(record.message)\n\nconst original = $input\n  .all()\n  .map((item) => item.json)\n  .filter((other) => other.id < record.id && other.status !== 'duplicate')\n  .filter(\n    (other) =>\n      other.submissionId === record.submissionId ||\n      (other.emailNormalized === record.emailNormalized &&\n        normalize(other.message) === message &&\n        Date.parse(record.submittedAt) - Date.parse(other.submittedAt) <= DAY),\n  )\n  .sort((a, b) => a.id - b.id)[0]\n\nreturn [{ json: { id: record.id, isDuplicate: original !== undefined, originalId: original?.id ?? null } }]\n"
+        "jsCode": "// A record is a duplicate if an EARLIER record has the same submissionId, or the same email and\n// message within 24 hours. Every record is saved before it is compared, and the lowest row number\n// wins, so copies that arrive at the same moment agree on which one is the original.\nconst DAY = 24 * 60 * 60 * 1000\nconst record = $('Confirm claim').first().json\nconst normalize = (text) => text.normalize('NFKC').toLowerCase().replace(/\\s+/g, ' ').trim()\nconst message = normalize(record.message)\n\nconst earlier = $input\n  .all()\n  .map((item) => item.json)\n  .filter((other) => other.id < record.id)\n  .filter(\n    (other) =>\n      other.submissionId === record.submissionId ||\n      (other.emailNormalized === record.emailNormalized &&\n        normalize(other.message) === message &&\n        Date.parse(record.submittedAt) - Date.parse(other.submittedAt) <= DAY),\n  )\n  .sort((a, b) => a.id - b.id)\nconst original = earlier.find((other) => other.status !== 'duplicate')\n\n// A resend can carry a correction. Compared with the copy before it, not with the original, so that\n// changing a detail and then changing it back is noticed too. Blank answers never count.\nconst DETAILS = ['firstName', 'lastName', 'emailNormalized', 'phone', 'companyName', 'companySize', 'message', 'budgetRange', 'timeline', 'customer_inquiry_category']\nconst previous = earlier.at(-1)\nconst hasNewDetails = original !== undefined && DETAILS.some((field) => record[field] && record[field] !== previous[field])\n\nreturn [{ json: { id: record.id, isDuplicate: original !== undefined, originalId: original?.id ?? null, hasNewDetails } }]\n"
       },
       "onError": "continueErrorOutput",
       "notes": "Why Code: compares normalized messages and a 24 hour window across several rows; the automated tests run it directly."
     },
     {
-      "id": "7e5f0000-0000-4000-8000-000000000023",
+      "id": "7e5f0000-0000-4000-8000-000000000024",
       "name": "Is it a duplicate?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
@@ -332,7 +332,7 @@
           "combinator": "and",
           "conditions": [
             {
-              "id": "7e5f0000-0000-4000-8000-000000001120",
+              "id": "7e5f0000-0000-4000-8000-000000001130",
               "leftValue": "={{ $json.isDuplicate }}",
               "rightValue": "",
               "operator": {
@@ -347,8 +347,8 @@
       }
     },
     {
-      "id": "7e5f0000-0000-4000-8000-000000000024",
-      "name": "Give the original new attempts if it had failed",
+      "id": "7e5f0000-0000-4000-8000-000000000025",
+      "name": "Link to the original",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
@@ -369,12 +369,62 @@
             {
               "keyName": "id",
               "condition": "eq",
-              "keyValue": "={{ $json.originalId }}"
-            },
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "duplicateOf": "={{ $json.originalId }}"
+          },
+          "matchingColumns": [],
+          "schema": [
             {
-              "keyName": "status",
-              "condition": "neq",
-              "keyValue": "validated"
+              "id": "duplicateOf",
+              "displayName": "duplicateOf",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "onError": "continueErrorOutput",
+      "notes": "Comes first, so that a sync started by the next steps already finds the newest details."
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000026",
+      "name": "Give the original new attempts if it had failed",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1980,
+        -60
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "lead_submissions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Look for the original').first().json.originalId }}"
             },
             {
               "keyName": "errorMessage",
@@ -432,12 +482,127 @@
       "notes": "Also covers an original that is still being retried. Clearing executionId stops a run in progress from marking it as failed afterwards."
     },
     {
-      "id": "7e5f0000-0000-4000-8000-000000000025",
+      "id": "7e5f0000-0000-4000-8000-000000000027",
+      "name": "Did the details change?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2200,
+        -60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "7e5f0000-0000-4000-8000-000000001160",
+              "leftValue": "={{ $('Look for the original').first().json.hasNewDetails }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000028",
+      "name": "Sync the original again",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2420,
+        -160
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "lead_submissions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Look for the original').first().json.originalId }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "neq",
+              "keyValue": "received"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "validated",
+            "attempts": "={{ 0 }}",
+            "executionId": "={{ null }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "attempts",
+              "displayName": "attempts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "executionId",
+              "displayName": "executionId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "onError": "continueErrorOutput",
+      "alwaysOutputData": true,
+      "notes": "Decision D9: HubSpot gets the newest details."
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000029",
       "name": "Mark as duplicate",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        1980,
+        2640,
         -60
       ],
       "parameters": {
@@ -454,7 +619,7 @@
             {
               "keyName": "id",
               "condition": "eq",
-              "keyValue": "={{ $('Look for the original').item.json.id }}"
+              "keyValue": "={{ $('Look for the original').first().json.id }}"
             }
           ]
         },
@@ -462,7 +627,6 @@
           "mappingMode": "defineBelow",
           "value": {
             "status": "duplicate",
-            "duplicateOf": "={{ $('Look for the original').item.json.originalId }}",
             "failedStep": "={{ null }}",
             "errorMessage": "={{ null }}"
           },
@@ -475,15 +639,6 @@
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
-            },
-            {
-              "id": "duplicateOf",
-              "displayName": "duplicateOf",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
-              "type": "number",
               "canBeUsedToMatch": true
             },
             {
@@ -516,12 +671,12 @@
       "onError": "continueErrorOutput"
     },
     {
-      "id": "7e5f0000-0000-4000-8000-000000000026",
+      "id": "7e5f0000-0000-4000-8000-000000000030",
       "name": "Mark as validated",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        1980,
+        2640,
         120
       ],
       "parameters": {
@@ -546,6 +701,8 @@
           "mappingMode": "defineBelow",
           "value": {
             "status": "validated",
+            "attempts": "={{ 0 }}",
+            "lastAttemptAt": "={{ null }}",
             "failedStep": "={{ null }}",
             "errorMessage": "={{ null }}"
           },
@@ -554,6 +711,24 @@
             {
               "id": "status",
               "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "attempts",
+              "displayName": "attempts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lastAttemptAt",
+              "displayName": "lastAttemptAt",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -587,15 +762,60 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 1000,
-      "onError": "continueErrorOutput"
+      "onError": "continueErrorOutput",
+      "notes": "Attempts start again at 0 because they are counted per step."
     },
     {
-      "id": "7e5f0000-0000-4000-8000-000000000027",
+      "id": "7e5f0000-0000-4000-8000-000000000031",
+      "name": "Start HubSpot sync",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        2880,
+        60
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "revflowSync04"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "rowId": "={{ $('Look for the original').first().json.originalId ?? $('Look for the original').first().json.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "rowId",
+              "displayName": "rowId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "onError": "continueRegularOutput",
+      "notes": "Does nothing unless the record is validated and free. If this cannot start, recovery picks the record up."
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000032",
       "name": "Record failed attempt",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        1980,
+        2640,
         320
       ],
       "parameters": {
@@ -668,12 +888,12 @@
       "waitBetweenTries": 1000
     },
     {
-      "id": "7e5f0000-0000-4000-8000-000000000028",
+      "id": "7e5f0000-0000-4000-8000-000000000033",
       "name": "Show the failure in n8n",
       "type": "n8n-nodes-base.stopAndError",
       "typeVersion": 1,
       "position": [
-        2200,
+        2880,
         320
       ],
       "parameters": {
@@ -778,7 +998,7 @@
       "main": [
         [
           {
-            "node": "Give the original new attempts if it had failed",
+            "node": "Link to the original",
             "type": "main",
             "index": 0
           }
@@ -792,7 +1012,61 @@
         ]
       ]
     },
+    "Link to the original": {
+      "main": [
+        [
+          {
+            "node": "Give the original new attempts if it had failed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record failed attempt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Give the original new attempts if it had failed": {
+      "main": [
+        [
+          {
+            "node": "Did the details change?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record failed attempt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Did the details change?": {
+      "main": [
+        [
+          {
+            "node": "Sync the original again",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark as duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sync the original again": {
       "main": [
         [
           {
@@ -812,7 +1086,13 @@
     },
     "Mark as duplicate": {
       "main": [
-        [],
+        [
+          {
+            "node": "Start HubSpot sync",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "Record failed attempt",
@@ -824,7 +1104,13 @@
     },
     "Mark as validated": {
       "main": [
-        [],
+        [
+          {
+            "node": "Start HubSpot sync",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "Record failed attempt",

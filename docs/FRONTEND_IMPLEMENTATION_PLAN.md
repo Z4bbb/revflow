@@ -21,8 +21,7 @@ A visitor can read the Northstar page and complete the quote form. A sales repre
 
 | ID | Question | Decide in | Recommendation |
 |---|---|---|---|
-| **D6** | Which HubSpot record holds an inquiry? | Phase 4 | One deal per inquiry, linked to the contact. Properties on the contact would be overwritten by that customer's next inquiry. The number of custom properties needed must be checked against the account's limit. |
-| **D7** | How is the dashboard protected? | Before it shows CRM data | Already open in [ARCHITECTURE.md](ARCHITECTURE.md#open-decisions). n8n's own user login on the webhook is worth testing first. |
+| **D7** | How is the dashboard protected? | After Phase 6, before it shows CRM data | It keeps sample data until then (confirmed 2026-12-24), because scores and AI categories do not exist earlier. n8n's own user login on the webhook is worth testing first. |
 | **D8** | Is a lead scored when the AI output is unusable? | Phase 6 | No: leave score and priority empty. A partial score would look like a real low priority. BUSINESS_RULES.md does not cover this case. |
 
 D8 affects the sample data, which uses the recommendation. The screens handle both answers.
@@ -32,6 +31,7 @@ D8 affects the sample data, which uses the recommendation. The screens handle bo
 | ID | Decision |
 |---|---|
 | **D5** | Automation runs are read from the n8n Data Table `lead_submissions`. Slack and Gmail IDs will be saved there right after each step, before HubSpot is updated. |
+| **D6** | One HubSpot deal per inquiry, linked to the contact. Confirmed 2026-12-24. |
 | **D9** | A resend with a corrected detail is a duplicate, but it is saved in full. Phase 4 uses the newest details for the contact. |
 | **D10** | The full request is saved before the customer is told that it arrived. Unfinished records are retried up to 3 times and then marked `failed`. The same request sent again gives a failed one new attempts. Details: [workflows/README.md](../workflows/README.md#how-intake-works). |
 

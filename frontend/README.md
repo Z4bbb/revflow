@@ -46,7 +46,7 @@ These work only with sample data.
 Copy `.env.example` to `.env.local` and restart. An empty value means sample data.
 
 - `VITE_LEAD_INTAKE_URL`: the intake webhook, `http://localhost:5678/webhook/lead-intake`. Install the [workflows](../workflows/README.md#installing-in-local-n8n) first. n8n lets a browser page send requests only from `http://localhost:5173` and `http://127.0.0.1:5173`.
-- `VITE_DASHBOARD_API_URL` (Phase 4): **leave empty until access to lead data is protected.**
+- `VITE_DASHBOARD_API_URL` (after Phase 6): **leave empty until access to lead data is protected.**
 
 Everything starting with `VITE_` is readable in the browser. Never put a secret in one.
 

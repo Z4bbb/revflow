@@ -1,6 +1,6 @@
 # Architecture
 
-This is the intended design. Built so far: the frontend, and lead intake in n8n up to the duplicate check. Everything from AI classification on is planned.
+This is the intended design. Built so far: the frontend, lead intake, and the HubSpot sync. AI classification, scoring, Slack and Gmail are planned.
 
 ## Runtime flow
 
@@ -43,6 +43,8 @@ Locally, the browser and n8n communicate over plain HTTP on `localhost`.
 
 **CRM write before notifications.** If the workflow stops after the HubSpot write, the lead is already safe, and a Slack message never links to a record that does not exist. A failure before that write is covered by the saved submission.
 
+**Update first, create only if missing.** Any step can run twice, because a lost answer looks the same as a failure. The sync therefore looks a deal up by its submission ID before it creates one, and HubSpot itself refuses a second deal with the same ID. The alternative, remembering in n8n what was created, fails exactly when it matters: when n8n stops between creating and remembering.
+
 **Validation in two places.** The form gives quick feedback. n8n enforces the rules, because anyone can call a webhook without using the form.
 
 ## Development access and runtime access
@@ -53,7 +55,7 @@ These are separate paths, and one working says nothing about the other.
 |---|---|---|
 | Used by | Claude Code, while building | RevFlow, while processing leads |
 | Path to n8n | n8n-MCP | The webhook |
-| Path to HubSpot | HubSpot Remote MCP | n8n's HubSpot node, or HubSpot's REST API called from n8n |
+| Path to HubSpot | HubSpot Remote MCP | HubSpot's REST API, called from n8n |
 | Credentials | User-level Claude Code configuration | n8n credential store |
 | Needed to process a lead | No | Yes |
 
@@ -63,10 +65,9 @@ RevFlow must work with Claude Code closed.
 
 | Decision | Decide in | Notes |
 |---|---|---|
-| How the dashboard gets its data | Phase 1 (contract, [done](FRONTEND_ARCHITECTURE.md)), Phase 4 (real data) | It cannot call HubSpot directly without exposing a key. A read-only n8n webhook is the likely option. |
+| How the dashboard gets its data | Phase 1 (contract, [done](FRONTEND_ARCHITECTURE.md)), after Phase 6 (real data) | It cannot call HubSpot directly without exposing a key. A read-only n8n webhook is the likely option. |
 | How the dashboard is protected | Before it shows CRM data | "Internal" is not a control. Any webhook that returns leads needs authentication, and a secret in frontend code is not one. |
-| Which HubSpot objects are written | Phase 4 | Contact for certain; when a deal is created is a business rule |
-| How long submissions stay in the Data Table | Phase 7 | They contain personal data; HubSpot holds the lead once Phase 4 exists |
+| How long submissions stay in the Data Table | Phase 7 | They contain personal data; HubSpot holds the lead once it is `synced` |
 | Structure of the scoring step | Phase 6 | Built-in nodes or one Code node, whichever is easier to read and test |
 
 ## Local infrastructure

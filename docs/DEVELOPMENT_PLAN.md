@@ -7,8 +7,8 @@ Foundation is Phase 0. Phase 1 plans the website and dashboard. The eight phases
 | 0 | Foundation | Prepared; owner setup steps pending |
 | 1 | Website and dashboard planning | Approved |
 | 2 | Frontend application | Built and committed; public site redesigned before Phase 3 |
-| 3 | Local n8n setup and webhook | Built and tested; owner setup steps pending |
-| 4 | HubSpot integration | Not started |
+| 3 | Local n8n setup and webhook | Done |
+| 4 | HubSpot integration | Done |
 | 5 | AI classification | Not started |
 | 6 | Scoring, Slack and Gmail | Not started |
 | 7 | Reliability and error handling | Not started |
@@ -53,7 +53,9 @@ Start n8n and build a webhook that validates, stores and deduplicates submission
 
 ## Phase 4: HubSpot integration
 
-Design the properties, then create or update contacts and deals from n8n. Replace the dashboard's sample data once access to it is protected.
+Design the properties, then create or update contacts and deals from n8n. Connecting the dashboard moved to after Phase 6 (decision D7), when scores and AI categories exist.
+
+**Status:** done on 2026-12-24. Tested against a fake HubSpot, then run from local n8n against a real HubSpot test account, where the owner confirmed the records. See the [results](TEST_PLAN.md#hubspot-tests-phase-4).
 
 **Needs:** a HubSpot developer test account and a service key with minimal scopes.
 

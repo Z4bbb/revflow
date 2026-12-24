@@ -12,7 +12,7 @@
         -200
       ],
       "parameters": {
-        "content": "Run once by hand before publishing the other workflows. Safe to run again: it does nothing if the table exists.",
+        "content": "Run once by hand before publishing the other workflows. Safe to run again: if the table exists, it only checks the columns.",
         "width": 420,
         "height": 200
       }
@@ -124,6 +124,14 @@
               "type": "string"
             },
             {
+              "name": "hubspotContactId",
+              "type": "string"
+            },
+            {
+              "name": "hubspotDealId",
+              "type": "string"
+            },
+            {
               "name": "attempts",
               "type": "number"
             },
@@ -137,6 +145,22 @@
           "createIfNotExists": true
         }
       }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000004",
+      "name": "Check the columns",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        60
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// n8n cannot add columns to an existing table from a workflow, so say which ones are missing.\nconst wanted = $('Create lead submissions table').params.columns.column\nconst present = ($input.first().json.columns ?? []).map((column) => column.name)\nconst missing = wanted.filter((column) => !present.includes(column.name))\nif (missing.length > 0) throw new Error(`The table lead_submissions already exists without these columns: ${missing.map((c) => `${c.name} (${c.type})`).join(', ')}. Add them under Data tables, then run this again.`)\n\nreturn [{ json: { ready: true, columns: present.length } }]\n"
+      },
+      "notes": "Why Code: compares two lists and names what is missing."
     }
   ],
   "connections": {
@@ -145,6 +169,17 @@
         [
           {
             "node": "Create lead submissions table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create lead submissions table": {
+      "main": [
+        [
+          {
+            "node": "Check the columns",
             "type": "main",
             "index": 0
           }

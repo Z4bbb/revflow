@@ -10,7 +10,7 @@ Checked against official documentation on 2026-12-23. These tools change often, 
 | HubSpot Remote MCP | Claude Code's access to HubSpot CRM data | Development | Not configured; needs owner's OAuth setup |
 | HubSpot Developer MCP | Claude Code's access to HubSpot app development tools | Development | Not installed; not recommended for v1 |
 | n8n lead intake webhook | Receives, checks and stores quote requests | Runtime | Tested in throwaway containers; installed in the owner's n8n on 2026-12-24 |
-| HubSpot n8n node or REST API | RevFlow's CRM integration | Runtime | Phase 4 |
+| HubSpot REST API | RevFlow's CRM integration | Runtime | Working in the test account since 2026-12-24 ([results](TEST_PLAN.md#hubspot-tests-phase-4)) |
 | DeepSeek API | RevFlow's AI classification | Runtime | Phase 5 |
 | Slack | RevFlow's notifications | Runtime | Phase 6 |
 | Gmail | RevFlow's draft creation | Runtime | Phase 6 |
@@ -176,14 +176,17 @@ Source: [HubSpot's developer MCP documentation](https://developers.hubspot.com/d
 
 ## Runtime integrations
 
-No outside service is configured. These notes prepare for the phase that builds each one.
+HubSpot is built. The other notes prepare for the phase that builds each one.
 
-### HubSpot: n8n node or REST API (Phase 4)
+### HubSpot REST API (Phase 4)
 
-- **Authentication:** a HubSpot **service key**, which n8n recommends for its HubSpot node. HubSpot now treats private apps created in the interface as legacy, so tutorials that use them are out of date.
-- **Scopes:** start with read and write for contacts and deals only.
-- **Choosing:** use the HubSpot node by default. Use the HTTP Request node for operations it does not support.
-- A service key belongs to one account. Create it in the test account.
+- **Authentication:** a [service key](https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/account-service-keys), stored in n8n as a **HubSpot Service Key** credential. HubSpot now treats private apps created in the interface as legacy.
+- **Create it inside the test account:** Development > Keys > Service keys. A key belongs to one account.
+- **Scopes:** `crm.objects.contacts.read`, `crm.objects.contacts.write`, `crm.objects.deals.read`, `crm.objects.deals.write`, `crm.schemas.deals.read`, `crm.schemas.deals.write`. The last one is only for the setup workflow and can be removed after it has run.
+- **HTTP Request node, not the HubSpot node:** the reason is in [workflows/README.md](../workflows/README.md#how-the-hubspot-sync-works).
+- **Limits:** 100 requests per 10 seconds, and 250,000 per day. One lead uses 3 to 5. The free plan lists 10 custom properties in total.
+- **Test accounts expire** after 90 days unless renewed on HubSpot's Test Accounts page.
+- **Stage name:** new deals enter HubSpot's first stage, labeled "Appointment scheduled". You can rename the label to "New request" in HubSpot. The internal ID stays the same.
 
 ### DeepSeek API (Phase 5)
 

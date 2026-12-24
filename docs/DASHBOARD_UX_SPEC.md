@@ -266,10 +266,10 @@ Which parts of each screen have a source today:
 
 | Data | In the data model | Stored where | Risk |
 |---|---|---|---|
-| Contact, company, score, priority, `ai_inquiry_category`, status | Yes | HubSpot, properties designed in Phase 4 | Low |
+| Contact, company, score, priority, `ai_inquiry_category`, status | Yes | HubSpot; see [HubSpot fields](DATA_MODEL.md#hubspot-fields) | Low |
 | `message`, `customer_inquiry_category`, `budgetRange`, `timeline`, `intent`, `summary`, `confidence`, `extracted`, `scoreReasons`, `needsReview`, `reviewReason`, `failedStep` | Yes | **No location decided.** Must be included in the Phase 4 property design | The details page is incomplete without them |
 | `submissionId`, `submittedAt`, `processedAt` | Yes | HubSpot for `submissionId`. **No location decided** for the two times | The default sort and New leads depend on `submittedAt` |
-| Several leads for one contact | Implied by the duplicate rules | **Not decided.** Properties on the contact would be overwritten by the next inquiry | One HubSpot record per inquiry is needed, most likely a deal |
+| Several leads for one contact | Implied by the duplicate rules | One HubSpot deal per inquiry (D6) | Low |
 | Slack and Gmail IDs, final status | Yes | n8n run record first (D5), then HubSpot | n8n must update the record again after notifications |
 | `hubspotUrl` | Added, proposed | Built by n8n | Low |
 | Runs, including those that never reached HubSpot | Added, proposed | n8n Data Table, decided in Phase 3 | Without it, HubSpot failures are invisible |

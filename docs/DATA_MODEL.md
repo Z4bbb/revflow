@@ -64,7 +64,7 @@ Allowed values are in [BUSINESS_RULES.md](BUSINESS_RULES.md), except `status`, `
 received → validated → classified → scored → synced → completed
 ```
 
-`rejected` (failed validation) and `failed` (stopped after retries) end the flow. `duplicate` also ends it: the record repeats an earlier one. Phase 3 builds the steps up to `validated`; later statuses arrive with their phases.
+`rejected` (failed validation) and `failed` (stopped after retries) end the flow. `duplicate` also ends it: the record repeats an earlier one. Built so far: `received`, `validated` and `synced`, plus `duplicate` and `failed`. Until Phase 5 a record goes from `validated` straight to `synced`.
 
 `rejected` and `duplicate` never reach the dashboard. Rejected submissions are not stored, and the webhook that will serve runs must leave duplicates out.
 
@@ -77,15 +77,34 @@ The Data Table `lead_submissions`, one row per accepted request. It holds every 
 | Column | Meaning |
 |---|---|
 | `id` | Row number, given by n8n. The lowest number among copies is the original. |
-| `status` | `received`, then `validated`, `duplicate` or `failed` |
-| `attempts` | How many times processing has claimed the record, 3 at most |
+| `status` | `received`, then `duplicate`, or `validated` and `synced`. `failed` after the last try. |
+| `attempts` | How many times the current step has claimed the record: 3 at most for the duplicate check, 8 for HubSpot. Starts again at 0 for each step. |
 | `executionId` | The n8n run that claimed it last |
-| `lastAttemptAt` | When that was. It also keeps other runs away for 5 minutes. |
+| `lastAttemptAt` | When that was. It also keeps other runs away for 5 minutes. Cleared when a step succeeds. |
 | `failedStep`, `errorMessage` | What went wrong last. Cleared on success. |
 | `duplicateOf` | `id` of the original, for a duplicate |
-| `processedAt` | Set when a lead is completed, from Phase 4 on |
+| `hubspotContactId`, `hubspotDealId` | Set when the record is `synced` |
+| `processedAt` | Set when the record is `synced`. Phase 6 moves it to `completed`. |
 
-It contains personal data, and **nothing deletes it yet**. Until Phase 4 it is the only copy of a lead. How long rows are kept after a lead reaches HubSpot is decided in Phase 7.
+It contains personal data, and **nothing deletes it yet**. How long rows are kept after a lead reaches HubSpot is decided in Phase 7.
+
+## HubSpot fields
+
+HubSpot's free plan lists **10 custom properties in total**, so standard properties are used where they fit.
+
+| HubSpot | From | Custom |
+|---|---|---|
+| Contact `email`, `firstname`, `lastname`, `phone`, `company` | `emailNormalized`, `firstName`, `lastName`, `phone`, `companyName` | |
+| Deal `dealname` | `<company>: quote request, <date>` | |
+| Deal `description` | `message` | |
+| Deal `pipeline`, `dealstage` | `default`, `appointmentscheduled` (HubSpot's first stage) | |
+| Deal `revflow_submission_id` | `submissionId`; HubSpot enforces that it is unique | Yes |
+| Deal `revflow_customer_inquiry_category` | `customer_inquiry_category` | Yes |
+| Deal `revflow_budget_range` | `budgetRange` | Yes |
+| Deal `revflow_timeline` | `timeline` | Yes |
+| Deal `revflow_company_size` | `companySize` | Yes |
+
+Five remain. Proposed for Phases 5 and 6: AI category, intent, score, review reason, and one text field for the summary, confidence and score reasons. Priority can use the standard `hs_priority`.
 
 ## Automation run (proposed)
 
@@ -131,7 +150,8 @@ It has no score, priority or recipient, because the model decides none of those.
 | Data | Location |
 |---|---|
 | Contact, company, deal | HubSpot |
-| Classification, score, status, `submissionId` | HubSpot custom properties (proposed; to be designed in Phase 4) |
+| `submissionId` and the customer's answers | HubSpot deal properties |
+| Classification and score | HubSpot deal properties (proposed; Phases 5 and 6) |
 | Accepted submissions and their processing state | n8n Data Table `lead_submissions` |
 | Step-by-step processing detail | n8n execution history, which n8n prunes over time |
 
