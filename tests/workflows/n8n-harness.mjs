@@ -22,6 +22,8 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export const load = (file) => JSON.parse(readFileSync(new URL(`../../workflows/${file}`, import.meta.url), 'utf8'))
 
+export const DASHBOARD_LOGIN = { user: 'sales', password: 'fake-pässword' }
+
 export const minutesAgo = (n) => new Date(Date.now() - n * 60_000).toISOString()
 
 /** Webhooks that let the tests see and prepare stored records. Exists only in the test container. */
@@ -145,6 +147,8 @@ export function startN8n({ name: NAME, port: PORT }) {
     const storage = load('00-setup-storage.json')
     const classification = load('07-ai-classification.json')
     const notifications = load('08-notifications.json')
+    const dashboard = load('09-dashboard-api.json')
+    for (const node of dashboard.nodes.filter((node) => node.type.endsWith('.webhook'))) node.credentials = { httpBasicAuth: { id: 'testDashboard000', name: 'Fake dashboard login' } }
     // Changes for testing: a company called FAIL makes the duplicate check fail, one called SLOW waits
     // before and after claiming so that runs overlap, every successful claim is also written to a
     // table, HubSpot, DeepSeek and Slack are the fake ones, and recovery and the HubSpot setup start from webhooks.
@@ -192,7 +196,7 @@ export function startN8n({ name: NAME, port: PORT }) {
     const folder = mkdtempSync(join(tmpdir(), 'revflow-'))
     const prepare = `${NAME}-prepare`
     // Called workflows first: n8n refuses to publish a workflow that calls an unpublished one.
-    const workflows = [request, notifications, sync, classification, processing, intake, recovery, setup, storage, helperWorkflow()]
+    const workflows = [request, dashboard, notifications, sync, classification, processing, intake, recovery, setup, storage, helperWorkflow()]
     try {
       quiet('rm', '-f', prepare)
       docker('run', '-d', '--name', prepare, '-v', `${NAME}:/home/node/.n8n`, '-e', 'N8N_ENCRYPTION_KEY', '-e', 'N8N_DIAGNOSTICS_ENABLED=false', '--entrypoint', 'sleep', IMAGE, '600')
@@ -205,7 +209,8 @@ export function startN8n({ name: NAME, port: PORT }) {
       const credential = join(folder, 'credential.json')
       writeFileSync(credential, JSON.stringify([{ id: 'testHubSpotKey00', name: 'Fake key', type: 'hubspotAppToken', data: { appToken: hubspot.key } },
         { id: 'testDeepSeekKey0', name: 'Fake AI key', type: 'deepSeekApi', data: { apiKey: deepseek.key } },
-        { id: 'testSlackToken00', name: 'Fake Slack token', type: 'slackApi', data: { accessToken: slack.token, signatureSecret: 'fake' } }]))
+        { id: 'testSlackToken00', name: 'Fake Slack token', type: 'slackApi', data: { accessToken: slack.token, signatureSecret: 'fake' } },
+        { id: 'testDashboard000', name: 'Fake dashboard login', type: 'httpBasicAuth', data: DASHBOARD_LOGIN }]))
       docker('cp', credential, `${prepare}:/tmp/credential.json`)
       docker('exec', prepare, 'sh', '-ec', ['n8n import:credentials --input=/tmp/credential.json', 'n8n import:workflow --separate --input=/tmp/workflows',
         ...workflows.map(({ id }) => `n8n publish:workflow --id=${id}`)].join('\n'))

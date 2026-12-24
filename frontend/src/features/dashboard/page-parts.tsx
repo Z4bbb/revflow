@@ -98,7 +98,7 @@ export function ErrorPanel({ message, onRetry }: { message: string; onRetry: () 
 }
 
 export const leadsErrorMessage =
-  'Leads could not be loaded. Check that n8n is running, then try again.'
+  'Leads could not be loaded. Check that n8n is running and can reach HubSpot, then try again.'
 export const runsErrorMessage =
   'Automation activity could not be loaded. Check that n8n is running, then try again.'
 

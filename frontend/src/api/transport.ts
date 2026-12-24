@@ -2,6 +2,7 @@ export type TransportRequest = {
   method: 'GET' | 'POST'
   url: string
   body?: unknown
+  authorization?: string
   signal: AbortSignal
 }
 export type TransportResponse = { status: number; body: unknown }
@@ -11,11 +12,14 @@ export type Transport = (request: TransportRequest) => Promise<TransportResponse
 
 export const REQUEST_TIMEOUT_MS = 15_000
 
-export const fetchTransport: Transport = async ({ method, url, body, signal }) => {
+export const fetchTransport: Transport = async ({ method, url, body, authorization, signal }) => {
+  const headers = new Headers()
+  if (body !== undefined) headers.set('Content-Type', 'application/json')
+  if (authorization !== undefined) headers.set('Authorization', authorization)
   const response = await fetch(url, {
     method,
     signal,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   const text = await response.text()

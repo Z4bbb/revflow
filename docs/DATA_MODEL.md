@@ -68,7 +68,7 @@ received → validated → classified → scored → synced → completed
 
 A lead can be `failed` and still be complete in HubSpot, when only the Slack message or the draft failed. `failedStep` tells them apart.
 
-`rejected` and `duplicate` never reach the dashboard. Rejected submissions are not stored, and the webhook that will serve runs must leave duplicates out.
+`rejected` and `duplicate` never reach the dashboard. Rejected submissions are not stored, and `09-dashboard-api.json` leaves duplicates out.
 
  Needing review is not a status: `needsReview` is separate, because a lead can be fully processed and still need a person.
 
@@ -141,6 +141,19 @@ The lead fields above cannot describe a run that failed before HubSpot was writt
 `classification` is not a `failedStep` value: when the AI call fails or returns unusable output, the lead goes to manual review and processing continues.
 
 A run is not stored separately. It is read from `lead_submissions`, leaving out the personal data (decision D5, settled in Phase 3).
+
+## What the dashboard receives
+
+Built by `09-dashboard-api.json` from two sources:
+
+| Data | Source |
+|---|---|
+| The customer's answers | `lead_submissions`, the newest among the original and its resends |
+| `ai_inquiry_category`, `intent`, `reviewReason`, `priority` | HubSpot, because a person may correct them there. The row is used until the lead has reached HubSpot. |
+| `needsReview` | True when there is a `reviewReason` |
+| Everything else | `lead_submissions` |
+
+A lead whose deal was deleted in HubSpot is left out, and its run stays. `failedStep`, `errorMessage` and `attempts` are sent only for `failed`, not while a step is being tried again. Records that ended at `synced` before Phase 6 are sent as `completed`, because nothing more happens to them. `hubspotCompanyId` is always null, because companies are not created.
 
 ## Format of `scoreReasons`
 

@@ -1,6 +1,6 @@
 # Architecture
 
-This is the intended design. Every step of the flow is built. The dashboard still shows sample data. What has been tested against real services is in [TEST_PLAN.md](TEST_PLAN.md).
+This is the intended design. Every step of the flow is built. What has been tested against real services is in [TEST_PLAN.md](TEST_PLAN.md).
 
 ## Runtime flow
 
@@ -29,6 +29,7 @@ Locally, the browser and n8n communicate over plain HTTP on `localhost`.
 | Scoring | Calculating score and priority from documented rules | Interpreting free text |
 | HubSpot | System of record for contacts, companies and deals | Running the workflow |
 | Slack | Alerting the sales team | Storing lead history |
+| Dashboard API (n8n) | Giving signed-in staff the leads and runs, read-only | Changing anything |
 | Reply draft (a HubSpot note) | Giving a person a text to start from | Sending anything |
 
 ## Why it is shaped this way
@@ -53,6 +54,10 @@ Locally, the browser and n8n communicate over plain HTTP on `localhost`.
 
 **The reply draft is a note in HubSpot, not a Gmail draft.** Gmail was the first plan. It needs a Google Cloud project, and its permission for drafts can also allow sending. A note needs no extra account, sits next to the deal, and cannot be sent by mistake. The cost is that a person copies the text into their own mailbox.
 
+**The dashboard reads through n8n, with a login.** The browser cannot call HubSpot without exposing its key, so a read-only n8n webhook does it. n8n checks a username and password on every request. The dashboard keeps them in memory only, and nothing about the login is in its code. n8n's own user login was considered and rejected: it needs a full OAuth flow, which is a lot for one local user. The limits: one shared login, no limit on attempts, and no HTTPS. That is acceptable only while everything runs on one computer.
+
+**The dashboard combines two sources.** n8n's table knows the processing state, and HubSpot knows what a person corrected. Category, intent, review reason and priority are therefore read from HubSpot each time. Using only the table would be simpler, but a finished review would stay on the screen. If HubSpot cannot be asked, the leads show an error instead of values that may be old.
+
 **Validation in two places.** The form gives quick feedback. n8n enforces the rules, because anyone can call a webhook without using the form.
 
 ## Development access and runtime access
@@ -73,8 +78,7 @@ RevFlow must work with Claude Code closed.
 
 | Decision | Decide in | Notes |
 |---|---|---|
-| How the dashboard gets its data | Phase 1 (contract, [done](FRONTEND_ARCHITECTURE.md)), after Phase 6 (real data) | It cannot call HubSpot directly without exposing a key. A read-only n8n webhook is the likely option. |
-| How the dashboard is protected | Before it shows CRM data | "Internal" is not a control. Any webhook that returns leads needs authentication, and a secret in frontend code is not one. |
+| How the dashboard is protected if it ever leaves this computer | Before any deployment | It would need HTTPS, a limit on password attempts, and separate users |
 | How long submissions stay in the Data Table | Phase 7 | They contain personal data; HubSpot holds the lead once it is `synced` |
 
 ## Local infrastructure

@@ -74,6 +74,7 @@ frontend/
       transport.ts             fetch with timeout; returns status and body
       lead-intake.ts           Sends a lead; classifies the outcome
       dashboard.ts             Gets leads and runs
+      session.ts               Dashboard login, in memory
     schemas/
       enums.ts                 Allowed values shared by all schemas
       lead.ts                  Lead schema and type
@@ -226,7 +227,7 @@ Blank optional values are sent as `null`. Limits follow BUSINESS_RULES.md. The f
 
 ## Webhook contracts
 
-The intake request is **built** ([workflows/README.md](../workflows/README.md)). The two dashboard requests are **proposed**.
+The intake request is **built** ([workflows/README.md](../workflows/README.md)). So are the two dashboard requests, which need a login.
 
 | Request | Env var | Success |
 |---|---|---|
@@ -248,7 +249,7 @@ The intake request is **built** ([workflows/README.md](../workflows/README.md)).
 
 ### Dashboard reads
 
-- Both lists return everything, with full records. Lead details finds its lead by `submissionId` in the loaded list, so **there is no third endpoint**. n8n must page through HubSpot itself to return the complete list.
+- Both lists return everything, with full records. Lead details finds its lead by `submissionId` in the loaded list, so **there is no third endpoint**. n8n reads its own table and asks HubSpot for the current values, 100 deals at a time.
 - Revisit at about **500 leads**, with server-side paging and a detail endpoint. This is a judgment about payload size and HubSpot request limits, not a measurement.
 - Alternative now: a detail endpoint. It would add a contract, a workflow and a second loading path for data already in memory.
 
@@ -279,9 +280,12 @@ The new ID does not guarantee the edit survives: the [duplicate rules](BUSINESS_
 
 ### Dashboard access
 
-**Decided:** real dashboard data stays blocked until access is protected (open decision in [ARCHITECTURE.md](ARCHITECTURE.md#open-decisions)). Until then `VITE_DASHBOARD_API_URL` stays unset.
+**Decided and built (D7):** the Webhook node's Basic Auth. The user types the login, `api/session.ts` keeps it in memory and adds it to each request, and n8n checks it every time.
 
-n8n's Webhook node offers authentication, including basic, header, JWT and "n8n User Auth (OAuth2)" as of node 2.3. A header or password compiled into the bundle is **not** protection. The method must use a credential each user supplies, and it is chosen before Phase 4 connects data. Restricting CORS is not authentication either: it limits other web pages, not direct requests.
+- `DashboardGate` shows the sign-in form or the dashboard. That is convenience, not protection: without the login n8n gives no data, whatever the browser shows.
+- The login is not in browser storage, where any script on the page could read it later. The cost is signing in again after a reload.
+- A header or password compiled into the bundle is **not** protection. Restricting CORS is not authentication either: it limits other web pages, not direct requests.
+- Alternative: "n8n User Auth (OAuth2)", also in the Webhook node. It would give each person their own login, and needs an OAuth flow in the browser.
 
 ### CORS
 
@@ -431,5 +435,3 @@ Type check, lint, unit tests and build, then manual checks of each screen at mob
 
 | Item | Phase |
 |---|---|
-| Dashboard authentication, then the two read contracts | 4 |
-| Where each lead field is stored in HubSpot, one record per inquiry | 4 |

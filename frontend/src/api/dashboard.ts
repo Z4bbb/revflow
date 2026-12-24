@@ -2,6 +2,7 @@ import { createDashboardMock, readMockMode } from '../mocks/dashboard'
 import { runsResponseSchema, type AutomationRun } from '../schemas/automation-run'
 import { leadsResponseSchema, type Lead } from '../schemas/lead'
 import { config, dashboardIsSample } from './config'
+import { withSession } from './session'
 import { fetchTransport, send, type Transport } from './transport'
 
 // Read once, when the dashboard loads. A configured endpoint never falls back to sample data.
@@ -10,7 +11,7 @@ const transport: Transport = dashboardIsSample
       mode: readMockMode(typeof window === 'undefined' ? '' : window.location.search),
       loadedAt: Math.round(performance.timeOrigin),
     })
-  : fetchTransport
+  : withSession(fetchTransport)
 
 const baseUrl = config.dashboardApiUrl ?? 'sample:'
 

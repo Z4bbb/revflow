@@ -267,7 +267,7 @@ test('recovery waits before it picks up a record', () => {
 })
 
 test('every step that can fail after a claim records the failure', () => {
-  for (const [file, count, target] of [['02-lead-processing.json', 7, 'Record failed attempt'], ['04-hubspot-sync.json', 9, 'Note a local problem'], ['07-ai-classification.json', 5, 'Note a local problem'], ['08-notifications.json', 7, 'Note a local problem']]) {
+  for (const [file, count, target] of [['02-lead-processing.json', 7, 'Record failed attempt'], ['04-hubspot-sync.json', 9, 'Note a local problem'], ['07-ai-classification.json', 5, 'Note a local problem'], ['08-notifications.json', 7, 'Note a local problem'], ['09-dashboard-api.json', 5, 'Say it is unavailable']]) {
     const { nodes, connections } = load(file)
     // A failed request to DeepSeek or Slack is judged like any other answer.
     const failing = nodes.filter((node) => node.onError === 'continueErrorOutput' && !['Ask DeepSeek', 'Post to Slack'].includes(node.name)).map((node) => node.name)
@@ -276,9 +276,17 @@ test('every step that can fail after a claim records the failure', () => {
   }
 })
 
+test('everything that gives out stored data asks for a password, and never saves a copy of it', () => {
+  const { nodes, settings } = load('09-dashboard-api.json')
+  const hooks = nodes.filter((node) => node.type.endsWith('.webhook'))
+  assert.deepEqual(hooks.map(({ parameters: p }) => [p.path, p.httpMethod, p.authentication]), [['dashboard/leads', 'GET', 'basicAuth'], ['dashboard/runs', 'GET', 'basicAuth']])
+  assert.deepEqual([settings.saveDataErrorExecution, settings.saveDataSuccessExecution, settings.saveManualExecutions], ['none', 'none', false])
+  assert.ok(nodes.every((node) => !node.type.endsWith('.dataTable') || node.parameters.operation === 'get'), 'reads only')
+})
+
 test('exports hold no pinned data, credentials, or outside connections except HubSpot, DeepSeek and Slack, and nothing that can send email', () => {
   const allowed = /^n8n-nodes-base\.(stickyNote|manualTrigger|scheduleTrigger|webhook|respondToWebhook|code|if|set|dataTable|executeWorkflow|executeWorkflowTrigger|stopAndError)$/
-  for (const file of ['00-setup-storage.json', '01-lead-intake.json', '02-lead-processing.json', '03-lead-recovery.json', '04-hubspot-sync.json', '05-hubspot-request.json', '06-setup-hubspot.json', '07-ai-classification.json', '08-notifications.json']) {
+  for (const file of ['00-setup-storage.json', '01-lead-intake.json', '02-lead-processing.json', '03-lead-recovery.json', '04-hubspot-sync.json', '05-hubspot-request.json', '06-setup-hubspot.json', '07-ai-classification.json', '08-notifications.json', '09-dashboard-api.json']) {
     const workflow = load(file)
     assert.deepEqual(workflow.pinData, {})
     // The node types allowed below include no email node. HubSpot can send email too, so its paths are checked as well.

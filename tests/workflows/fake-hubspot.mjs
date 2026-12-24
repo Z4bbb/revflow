@@ -47,6 +47,12 @@ export function fakeHubSpot() {
       notes.set(note.id, note)
       return [201, { id: note.id, properties: body.properties }]
     }
+    if (path === '/crm/v3/objects/deals/batch/read' && method === 'POST') {
+      if (body.inputs.length < 1 || body.inputs.length > 100) return [400, {}]
+      const found = body.inputs.map(({ id }) => deals.get(id)).filter(Boolean)
+      const results = found.map((deal) => ({ id: deal.id, properties: Object.fromEntries(body.properties.map((name) => [name, deal.properties[name] || null])) }))
+      return [found.length === body.inputs.length ? 200 : 207, { results }]
+    }
     const link = path.match(/^\/crm\/v4\/objects\/deals\/(\d+)\/associations\/default\/contacts\/(\d+)$/)
     if (link && method === 'PUT') {
       if (!deals.has(link[1]) || !contacts.has(link[2])) return [404, {}]

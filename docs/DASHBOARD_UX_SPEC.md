@@ -29,7 +29,14 @@ It is **not** a CRM. It is read-only in v1 (D4): sales staff edit contacts, mana
 - Every page has a header with its title, "Updated 10:42", and a "Refresh" button.
 - The active link has `aria-current="page"`.
 - A bar across the top while sample data is used: "Sample data. These people, companies and results are fictional."
-- No user menu, notifications or settings: nothing supports them.
+- With real data, "Sign out" stands below the links, and beside the wordmark on small screens. There is no user menu, notifications or settings: nothing supports them.
+
+**Signing in**
+
+- With real data, every dashboard address first shows a sign-in form. After signing in, the page that was asked for opens. Sample data needs no login.
+- A wrong login and an unreachable n8n have different messages. After a wrong one the username stays, the password is emptied and has focus.
+- The login is kept in memory, so reloading the page signs out. The form says so.
+- If n8n stops accepting the login, the form returns with "Your login is no longer accepted."
 
 **Moving between pages**
 

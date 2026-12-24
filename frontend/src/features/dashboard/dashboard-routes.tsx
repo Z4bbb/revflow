@@ -1,6 +1,6 @@
 import { Route, Routes } from 'react-router'
 import { ActivityPage } from './activity-page'
-import { DashboardLayout } from './dashboard-layout'
+import { DashboardGate } from './dashboard-gate'
 import { DashboardNotFound } from './dashboard-not-found'
 import { LeadDetailPage } from './lead-detail-page'
 import { LeadsPage } from './leads-page'
@@ -9,7 +9,7 @@ import { OverviewPage } from './overview-page'
 export default function DashboardRoutes() {
   return (
     <Routes>
-      <Route element={<DashboardLayout />}>
+      <Route element={<DashboardGate />}>
         <Route index element={<OverviewPage />} />
         <Route path="leads" element={<LeadsPage />} />
         <Route path="leads/:submissionId" element={<LeadDetailPage />} />

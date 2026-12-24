@@ -9,10 +9,11 @@ Exported n8n workflows. The copy running in n8n and the JSON file here are separ
 | `02-lead-processing.json` | Checks one saved record for duplicates and marks it `validated` | Workflows 01 and 03 |
 | `03-lead-recovery.json` | Finds unfinished records and continues them | Every 5 minutes, or by hand |
 | `04-hubspot-sync.json` | Scores one classified record, writes it to HubSpot and marks it `synced` | Workflows 07 and 03 |
-| `05-hubspot-request.json` | Sends one request to HubSpot. The only place that holds the credential. | Workflows 04, 06 and 08 |
+| `05-hubspot-request.json` | Sends one request to HubSpot. The only place that holds the credential. | Workflows 04, 06, 08 and 09 |
 | `06-setup-hubspot.json` | Creates the ten deal properties in HubSpot | You, once |
 | `07-ai-classification.json` | Asks DeepSeek what one validated record is about and marks it `classified`. The only place that holds the DeepSeek credential. | Workflows 02 and 03 |
 | `08-notifications.json` | Posts to Slack and adds a reply draft in HubSpot if the rules call for them, and marks the record `completed`. The only place that holds the Slack credential. | Workflows 04 and 03 |
+| `09-dashboard-api.json` | Gives the dashboard its leads and runs, read-only and after a login | The dashboard (`GET /webhook/dashboard/leads` and `/runs`) |
 
 Several workflows instead of one, because recovery uses the same steps as intake, and because each step fails and is retried on its own terms.
 
@@ -88,6 +89,14 @@ One Code node, "Calculate the score", holds the table from [BUSINESS_RULES.md](.
 
 The HTTP Request node is used instead of the HubSpot node, which cannot find a deal by its submission ID. HubSpot's own "upsert" was rejected because it would move a deal back to the first stage when a customer resends a request.
 
+## How the dashboard gets its data
+
+- **Both addresses need the login** in the Basic Auth credential. Without a selected credential, n8n refuses everybody.
+- **HubSpot is asked for the values a person may correct:** category, intent, review reason and priority. If it does not answer, `/leads` returns 503 and the dashboard shows an error. `/runs` needs only the table.
+- **No copies.** Runs of this workflow are never saved in n8n, not even failed ones, because each would hold every lead.
+- **Known limit:** the whole list is sent each time. That is fine up to about 500 leads.
+- **Known limit:** after a review is cleared in HubSpot, no reply draft is written later. The lead's history then says "Not recorded" for the draft.
+
 ### Looking at failures
 
 - In n8n, open **Data tables > lead_submissions** and look for `status` = `failed`. `failedStep` and `errorMessage` say what happened.
@@ -116,6 +125,8 @@ docker compose exec n8n n8n import:workflow --separate --input=/tmp/workflows
 
 **3. Select the credentials.** Open **RevFlow - HubSpot Request**, and choose your credential in both **Ask HubSpot** and **Read from HubSpot**, then save. Do the same in **RevFlow - AI Classification**, in the node **Ask DeepSeek**, and in **RevFlow - Notifications**, in the node **Post to Slack**.
 
+For the dashboard, first create a credential of the type **Basic Auth** with a username and a long password that you use nowhere else. Select it in **RevFlow - Dashboard API**, in **Asked for leads** and **Asked for runs**.
+
 The Slack channel is in the first lines of the node **Write the Slack message**. Invite the Slack app to that channel.
 
 **4. Prepare HubSpot.** Publish the request workflow, then open **RevFlow - Setup HubSpot** and click **Execute**. It creates ten deal properties, skips those that exist, checks that HubSpot's own priority field has the expected values, and is safe to run again:
@@ -134,6 +145,7 @@ docker compose exec n8n n8n publish:workflow --id=revflowClassify07
 docker compose exec n8n n8n publish:workflow --id=revflowProcess02
 docker compose exec n8n n8n publish:workflow --id=revflowIntake01
 docker compose exec n8n n8n publish:workflow --id=revflowRecover03
+docker compose exec n8n n8n publish:workflow --id=revflowDashbd09
 docker compose restart n8n
 ```
 
@@ -151,9 +163,10 @@ node --test tests/workflows/intake.integration.mjs         # real n8n in Docker,
 node --test tests/workflows/hubspot.integration.mjs        # the same, with a fake HubSpot that can fail
 node --test tests/workflows/classification.integration.mjs # the same, with a fake DeepSeek that can fail
 node --test tests/workflows/notifications.integration.mjs  # the same, with a fake Slack that can fail
+node --test tests/workflows/dashboard.integration.mjs      # what the dashboard may read, and who may read it
 ```
 
-The last four create their own n8n containers with their own data and remove both. They never touch the RevFlow instance, the real HubSpot, DeepSeek or Slack, and can run at the same time. The frontend's `npm test` also checks that the form and `01-lead-intake.json` apply the same field rules.
+The last five create their own n8n containers with their own data and remove both. They never touch the RevFlow instance, the real HubSpot, DeepSeek or Slack, and can run at the same time. The frontend's `npm test` also checks that the form and `01-lead-intake.json` apply the same field rules.
 
 ## Naming
 

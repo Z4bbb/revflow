@@ -17,16 +17,11 @@ A visitor can read the Northstar page and complete the quote form. A sales repre
 | **D3** | New means submitted within the last 7 days. The label is "New leads (last 7 days)", and it does not imply a CRM sales stage. |
 | **D4** | The dashboard is read-only in v1. Editing records and making review decisions happen in HubSpot. |
 
-### Needed later
-
-| ID | Question | Decide in | Recommendation |
-|---|---|---|---|
-| **D7** | How is the dashboard protected? | After Phase 6, before it shows CRM data | It keeps sample data until then (confirmed 2026-12-24), because scores and AI categories do not exist earlier. n8n's own user login on the webhook is worth testing first. |
-
-### Settled in Phase 6
+### Settled in and after Phase 6
 
 | ID | Decision |
 |---|---|
+| **D7** | The dashboard is protected by a username and password that n8n checks. Confirmed 2026-12-24. The reasons are in [ARCHITECTURE.md](ARCHITECTURE.md#why-it-is-shaped-this-way). |
 | **D8** | A lead with unusable AI output is not scored: score and priority stay empty. A partial score would look like a real low priority. |
 
 ### Settled in Phase 3
@@ -205,7 +200,7 @@ The form, website, dashboard and accessibility scripts were run again on the red
 | An accepted lead fails before HubSpot and cannot be recovered | A lost customer inquiry | Settled: saved first, retried, visible as `failed` |
 | Loading every lead at once | Slow with many leads | Acceptable at portfolio scale; the architecture document says when to change it |
 | Someone mistakes sample data for working integrations | Damages credibility | Labels on every sample screen, and in the README and demo |
-| The dashboard is opened to others before access control exists | Exposes customer data | Sample data only until D7 is settled |
+| The dashboard is opened to others before access control exists | Exposes customer data | n8n asks for a login and is bound to this computer (D7) |
 | Scope grows (charts, editing, retry buttons, dark mode) | Phase 2 does not finish | See Not now |
 | New major versions of tools | Setup problems | Install the versions listed, commit the lock file, and check compatibility first |
 

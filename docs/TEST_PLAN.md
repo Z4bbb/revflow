@@ -1,6 +1,6 @@
 # Test plan
 
-This describes the evaluation planned for Phase 8. **None of it has been run.** The dataset is created in that phase. The tests already run for Phases 3 to 6 come first.
+This describes the evaluation planned for Phase 8. **None of it has been run.** The dataset is created in that phase. The tests already run for Phases 3 to 6 and for the dashboard connection come first.
 
 ## Intake tests (Phase 3)
 
@@ -104,6 +104,32 @@ By hand, on 2026-12-24, from the owner's local n8n to the real DeepSeek, HubSpot
 The owner confirmed the draft and its line breaks in HubSpot, the two messages in Slack, and that the link opens the right deal. HubSpot does not document that address format, so it could change. Setup HubSpot also confirmed that the real `hs_priority` offers low, medium and high.
 
 Not tested against the real services: rate limits, a message that Slack does not confirm, a failure while the draft is written, and a crash in the middle of a notification. Only the fakes can produce these on demand.
+
+## Dashboard connection tests
+
+Automated, on 2026-12-24, with fake services:
+
+| Suite | Covers | Result |
+|---|---|---|
+| `tests/workflows/dashboard.integration.mjs` | No login and wrong logins, requests from the local site and from another one, empty lists, corrections made in HubSpot, resends, a deleted deal, failures, HubSpot down and storage down | 10 of 10 |
+| `tests/workflows/code-nodes.test.mjs` | Also that both addresses need a login, only read, and save no copy of their answers | 36 of 36 |
+| Frontend `npm test` | Also the login, and the workflow's code against the schemas of the dashboard | 169 of 169 |
+
+By script, on 2026-12-24, the built site in Chrome with a stand-in for n8n: signing in and out, a wrong password, a refused login, HubSpot down, n8n off, nothing in browser storage, no login in the built files, and no sideways scrolling at 360 px. All 15 checks passed. This script is not part of the repository.
+
+The four earlier integration suites were run again, because the shared test setup changed. In the first run, with all four at once, the notifications suite failed and its output was not kept, so the cause is unknown. It then passed alone, and in a second run with all four at once every suite passed (16, 13, 13 and 17).
+
+By hand, on 2026-12-24, in the owner's local n8n:
+
+| Check | Result |
+|---|---|
+| Both addresses without a login and with a wrong one | 401, no data |
+| The 19 stored rows, through the workflow's code and the dashboard's schemas | 12 leads and 12 runs, all valid; 7 duplicates left out |
+| The owner signed in | Reported seeing the real leads and the updates |
+
+**Found on the way:** the nine leads from before Phase 6 end at `synced`, so they would have been shown as "Processing" forever. They are now sent as `completed`, with a test.
+
+Not confirmed one by one: a review cleared in the real HubSpot disappearing from the dashboard, which only the fake HubSpot has shown. Not tested: a screen reader. There is no limit on password attempts.
 
 ## Dataset: 30 fictional leads
 

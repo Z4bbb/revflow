@@ -1,6 +1,6 @@
 # RevFlow frontend
 
-The Northstar public page with its quote form (`/`), and the read-only RevFlow dashboard (`/dashboard`). By default both run on **labeled sample data** and nothing is sent anywhere. The form can be connected to local n8n. The dashboard cannot be connected yet.
+The Northstar public page with its quote form (`/`), and the read-only RevFlow dashboard (`/dashboard`). By default both run on **labeled sample data** and nothing is sent anywhere. Both can be connected to local n8n in `.env.local`; see `.env.example`. The dashboard then asks for the username and password stored in n8n. Never put them in a `VITE_` variable: those are readable by anyone who opens the site.
 
 ## Run it
 
