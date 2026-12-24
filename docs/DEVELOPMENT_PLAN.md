@@ -13,7 +13,7 @@ Foundation is Phase 0. Phase 1 plans the website and dashboard. The eight phases
 | 6 | Scoring, Slack and reply drafts | Done |
 | | Dashboard connection | Done |
 | 7 | Reliability and error handling | Done |
-| 8 | Testing with 30 fictional leads | Not started |
+| 8 | Testing with 30 fictional leads | Prepared; not run yet |
 | 9 | Portfolio documentation and demo | Not started |
 
 ## Phase 0: Foundation
@@ -115,6 +115,8 @@ Retries, recovery and failure records came with phases 3 to 6. This phase adds a
 Create the dataset with expected results, run it, and report what happened. See [TEST_PLAN.md](TEST_PLAN.md).
 
 **Done when:** every case has recorded evidence, including the failures.
+
+**Status:** the dataset and the evaluation are built and checked with invented answers. DeepSeek has not been asked yet.
 
 ## Phase 9: Portfolio documentation and demo
 

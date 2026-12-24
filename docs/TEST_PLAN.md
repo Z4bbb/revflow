@@ -154,7 +154,9 @@ By hand, on 2026-12-24, in the owner's n8n: a backup was made and checked, the w
 
 ## Dataset: 30 fictional leads
 
-Each case belongs to one primary group. The mix is proposed.
+The leads and their expected results are in [`tests/fixtures/leads.json`](../tests/fixtures/leads.json). Each case belongs to one primary group.
+
+**The expected results come first.** They were written before the first run and are committed before it, so that Git shows the order. A result that looks wrong is reported, not repaired by changing the expectation.
 
 | Group | Count | Purpose |
 |---|---|---|
@@ -164,7 +166,20 @@ Each case belongs to one primary group. The mix is proposed.
 | Ambiguous or low-information text | 5 | Low confidence and manual review, including one prompt injection attempt |
 | Scoring boundaries | 3 | Scores on or next to a tier edge |
 
-Every lead uses an invented person and company, and an `example.com` address. Expected category, intent, score, priority and review status are written by a person before the first run.
+Every lead uses an invented person and company, and an `example.com` address. The expected results were written with the dataset by Claude Code, from the definitions in [BUSINESS_RULES.md](BUSINESS_RULES.md), and are for the owner to check before the first run.
+
+23 leads are classified: 30, less 4 invalid ones and 3 repeats. For three ambiguous leads two categories count as correct, and for all five no intent or score is expected.
+
+### How it is run
+
+| Step | What happens | Real services |
+|---|---|---|
+| 1. `dataset.test.mjs` | Checks the dataset itself: the mix, the form rules, the expected scores | None |
+| 2. `ask-deepseek.mjs` | A small workflow in the owner's n8n asks DeepSeek the 23 questions. It uses the code of workflow 07, and sends only the messages. | DeepSeek |
+| 3. `evaluation.integration.mjs` | Plays the real answers back while all 30 leads run through the complete workflows, and writes the report | None |
+| 4. Five leads sent to the owner's n8n | L01, L12, L19, L23 and L30 | All |
+
+The files are in `tests/evaluation/`. Splitting steps 2 and 3 keeps the API key inside n8n, puts no 23 test deals in HubSpot, and lets the same answers be measured again after a change to the rules. The limit: step 3 cannot show how the real HubSpot and Slack behave, which is what step 4 is for.
 
 ## Failure tests
 
@@ -188,7 +203,7 @@ Targets are proposed. They are goals, not results.
 |---|---|---|
 | Validation | Invalid submissions rejected with no external call | 4 of 4 |
 | Duplicate records | Extra contacts, deals, messages or drafts from duplicates | 0 |
-| Category accuracy | Correct category / valid, non-duplicate leads | At least 85% |
+| Category accuracy | Correct category / valid, non-duplicate leads (23) | At least 85%, so 20 of 23 |
 | Review recall | Ambiguous leads flagged for review / all ambiguous leads | At least 4 of 5 |
 | Unneeded reviews | Normal leads flagged for review / all normal leads | At most 2 of 14 |
 | Scoring | Scores matching a hand calculation from the actual inputs | 100% |
@@ -210,4 +225,4 @@ The scoring measure checks the arithmetic using the category the model actually 
 
 ## Evidence
 
-Results go in `tests/results/`: n8n execution IDs, HubSpot record IDs, and screenshots of Slack messages and reply drafts.
+Results go in `tests/results/<run>/`: DeepSeek's answers as they arrived, and the report made from them. A run is never overwritten. HubSpot record IDs and the n8n execution ID are recorded with it.

@@ -2,13 +2,13 @@
 
 AI-assisted lead management for **Northstar Office Supply**, a fictional office supply business. A portfolio project: it must be realistic, explainable in an interview, and honest about what works. All businesses, people and leads are synthetic.
 
-## Current phase: 7, reliability (done)
+## Current phase: 8, testing with 30 fictional leads
 
-Phases 1 to 6 are done: the form posts to n8n, which validates, stores and deduplicates each request, lets DeepSeek classify the message, calculates a score, writes a contact and a deal to HubSpot, posts to Slack and adds a reply draft (`workflows/README.md`). The dashboard now reads real leads through a password-protected n8n webhook, or shows labeled sample data if none is set. Phase 7 added alerts for failed or stuck leads, the deletion of old personal data, and tested backups. Until the owner starts the next phase, do **not**:
+Phases 1 to 7 are done: the form posts to n8n, which validates, stores and deduplicates each request, lets DeepSeek classify the message, calculates a score, writes a contact and a deal to HubSpot, posts to Slack and adds a reply draft (`workflows/README.md`). The dashboard now reads real leads through a password-protected n8n webhook, or shows labeled sample data if none is set. Phase 7 added alerts for failed or stuck leads, the deletion of old personal data, and tested backups. Until the owner starts the next phase, do **not**:
 
 - show real customer data, or let the dashboard change anything
 - add user accounts, or open n8n or the dashboard to other computers
-- create the 30-lead dataset, or deploy anything
+- deploy anything
 
 Never add onboarding automation, a second CRM or unrelated features. Phases: `docs/DEVELOPMENT_PLAN.md`.
 
@@ -47,7 +47,7 @@ There is no separate backend or database. Adding either needs a documented reaso
 - `.claude/`: agents, path-scoped rules, skills, shared permissions
 - `frontend/`: the React app
 - `tests/workflows/`: automated tests of the exported workflows
-- `tests/fixtures/` and `tests/results/`: planned for Phase 8, not created yet
+- `tests/fixtures/`, `tests/evaluation/` and `tests/results/`: the 30 leads, the code that measures them, and the results. Never change an expected result to match an answer.
 
 ## Working principles
 
