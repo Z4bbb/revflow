@@ -92,9 +92,10 @@ The Data Table `lead_submissions`, one row per accepted request. It holds every 
 | `score`, `priority`, `scoreReasons` | Set when the record is `synced`. `scoreReasons` is stored as JSON text, and is `[]` when the lead was not scored. |
 | `slackMessageId` | Slack's message ID. `sending` means that Slack was asked and did not confirm. |
 | `replyDraftId` | ID of the HubSpot note |
+| `lastAlert` | What was last reported to Slack about this record: `waiting`, or `failed` with the time. Set only after Slack confirmed. |
 | `processedAt` | Set when the record is `synced`, and emptied by a new classification |
 
-It contains personal data, and **nothing deletes it yet**. How long rows are kept after a lead reaches HubSpot is decided in Phase 7.
+It contains personal data. `11-data-cleanup.json` deletes a finished lead with its resends 90 days after the last request. Rows that failed or are unfinished stay until a person has dealt with them.
 
 ## HubSpot fields
 
@@ -187,6 +188,6 @@ It has no score, priority or recipient, because the model decides none of those.
 | Accepted submissions and their processing state | n8n Data Table `lead_submissions` |
 | Step-by-step processing detail | n8n execution history, which n8n prunes over time |
 
-n8n keeps only failed executions, for 7 days, because each holds the submitted personal data. Phase 7 reviews this.
+n8n keeps only failed executions, for 7 days, because each holds the submitted personal data. Phase 7 reviewed this and kept it: a week is enough to look into a failure. The alert workflows hold no personal data, and the dashboard workflow saves nothing.
 
 A separate database would be justified only by a need HubSpot cannot meet, such as reports it does not support or lookups too slow for duplicate checks. Neither has been shown.

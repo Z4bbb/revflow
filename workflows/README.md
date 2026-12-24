@@ -12,8 +12,10 @@ Exported n8n workflows. The copy running in n8n and the JSON file here are separ
 | `05-hubspot-request.json` | Sends one request to HubSpot. The only place that holds the credential. | Workflows 04, 06, 08 and 09 |
 | `06-setup-hubspot.json` | Creates the ten deal properties in HubSpot | You, once |
 | `07-ai-classification.json` | Asks DeepSeek what one validated record is about and marks it `classified`. The only place that holds the DeepSeek credential. | Workflows 02 and 03 |
-| `08-notifications.json` | Posts to Slack and adds a reply draft in HubSpot if the rules call for them, and marks the record `completed`. The only place that holds the Slack credential. | Workflows 04 and 03 |
+| `08-notifications.json` | Posts to Slack and adds a reply draft in HubSpot if the rules call for them, and marks the record `completed`. Holds the Slack credential, as does workflow 10. | Workflows 04 and 03 |
 | `09-dashboard-api.json` | Gives the dashboard its leads and runs, read-only and after a login | The dashboard (`GET /webhook/dashboard/leads` and `/runs`) |
+| `10-alerts.json` | Tells the Slack channel about leads that failed or hang, and about workflows that break | Every 5 minutes, and by n8n when workflow 01, 03 or 11 fails |
+| `11-data-cleanup.json` | Deletes finished leads from n8n after 90 days | Every hour |
 
 Several workflows instead of one, because recovery uses the same steps as intake, and because each step fails and is retried on its own terms.
 
@@ -97,9 +99,18 @@ The HTTP Request node is used instead of the HubSpot node, which cannot find a d
 - **Known limit:** the whole list is sent each time. That is fine up to about 500 leads.
 - **Known limit:** after a review is cleared in HubSpot, no reply draft is written later. The lead's history then says "Not recorded" for the draft.
 
+## How alerts and cleanup work
+
+- **What is reported:** a lead that failed, once per failure; a lead that is unfinished after an hour, once; a lead whose `status` is not a valid one, once; and a workflow that breaks, at most once an hour.
+- **What an alert contains:** the start of the submission ID, the step and the recorded reason. No name, company or message.
+- **Reported only counts if Slack confirmed it.** Otherwise the alert is tried again 5 minutes later.
+- **What cannot be reported:** n8n being off, and a wrong Slack token. The dashboard still shows failed leads.
+- **Cleanup** removes a lead and its resends together, 90 days after the last request. HubSpot keeps the lead. The number of days is in **Choose what is old enough**.
+
 ### Looking at failures
 
 - In n8n, open **Data tables > lead_submissions** and look for `status` = `failed`. `failedStep` and `errorMessage` say what happened.
+- When you edit `status`, type it exactly, without spaces or capital letters. A mistyped status stops the lead; it is then reported and shown as failed.
 - To try one again, set `status` to `received` and `attempts` to 0. Recovery picks it up. To have the AI look again, also empty `classifiedRowId`. The customer sending the same request again does the same, also while the first is still being retried.
 - After repairing a HubSpot key or permission, set the affected rows back in the same way. Rows still `validated` or `classified` with an `errorMessage` are being retried and need nothing.
 - **Only the Slack message or draft failed** (`failedStep` is `slack-notification` or `reply-draft`): the lead is complete in HubSpot. After the repair, set `status` to `synced` and `attempts` to 0. If `slackMessageId` is `sending`, first look in the channel, and empty that field only if the message is not there.
@@ -121,13 +132,14 @@ docker compose exec n8n n8n import:workflow --separate --input=/tmp/workflows
 - Installed before Phase 4: first open **Data tables > lead_submissions** and add two columns of the type **String**: `hubspotContactId` and `hubspotDealId`. A workflow cannot add columns to an existing table.
 - Installed before Phase 5: add five columns of the type **String** (`ai_inquiry_category`, `intent`, `summary`, `extracted`, `reviewReason`) and two of the type **Number** (`confidence`, `classifiedRowId`).
 - Installed before Phase 6: add one column of the type **Number** (`score`) and four of the type **String** (`scoreReasons`, `priority`, `slackMessageId`, `replyDraftId`).
+- Installed before Phase 7: add one column of the type **String**: `lastAlert`.
 - Everyone: open **RevFlow - Setup Storage** and click **Execute**. It creates the table, or names any column that is missing.
 
-**3. Select the credentials.** Open **RevFlow - HubSpot Request**, and choose your credential in both **Ask HubSpot** and **Read from HubSpot**, then save. Do the same in **RevFlow - AI Classification**, in the node **Ask DeepSeek**, and in **RevFlow - Notifications**, in the node **Post to Slack**.
+**3. Select the credentials.** Open **RevFlow - HubSpot Request**, and choose your credential in both **Ask HubSpot** and **Read from HubSpot**, then save. Do the same in **RevFlow - AI Classification**, in the node **Ask DeepSeek**, and in **RevFlow - Notifications** and **RevFlow - Alerts**, in the node **Post to Slack**.
 
 For the dashboard, first create a credential of the type **Basic Auth** with a username and a long password that you use nowhere else. Select it in **RevFlow - Dashboard API**, in **Asked for leads** and **Asked for runs**.
 
-The Slack channel is in the first lines of the node **Write the Slack message**. Invite the Slack app to that channel.
+The Slack channel is in the first lines of the node **Write the Slack message**, and of both **Write the ... alert** nodes in **RevFlow - Alerts**. Invite the Slack app to that channel.
 
 **4. Prepare HubSpot.** Publish the request workflow, then open **RevFlow - Setup HubSpot** and click **Execute**. It creates ten deal properties, skips those that exist, checks that HubSpot's own priority field has the expected values, and is safe to run again:
 
@@ -139,6 +151,7 @@ docker compose restart n8n
 **5. Publish the rest**, in this order:
 
 ```powershell
+docker compose exec n8n n8n publish:workflow --id=revflowAlerts010
 docker compose exec n8n n8n publish:workflow --id=revflowNotify08
 docker compose exec n8n n8n publish:workflow --id=revflowSync04
 docker compose exec n8n n8n publish:workflow --id=revflowClassify07
@@ -146,6 +159,7 @@ docker compose exec n8n n8n publish:workflow --id=revflowProcess02
 docker compose exec n8n n8n publish:workflow --id=revflowIntake01
 docker compose exec n8n n8n publish:workflow --id=revflowRecover03
 docker compose exec n8n n8n publish:workflow --id=revflowDashbd09
+docker compose exec n8n n8n publish:workflow --id=revflowCleanup11
 docker compose restart n8n
 ```
 
@@ -164,9 +178,10 @@ node --test tests/workflows/hubspot.integration.mjs        # the same, with a fa
 node --test tests/workflows/classification.integration.mjs # the same, with a fake DeepSeek that can fail
 node --test tests/workflows/notifications.integration.mjs  # the same, with a fake Slack that can fail
 node --test tests/workflows/dashboard.integration.mjs      # what the dashboard may read, and who may read it
+node --test tests/workflows/reliability.integration.mjs    # alerts, cleanup, backup and restore (Windows)
 ```
 
-The last five create their own n8n containers with their own data and remove both. They never touch the RevFlow instance, the real HubSpot, DeepSeek or Slack, and can run at the same time. The frontend's `npm test` also checks that the form and `01-lead-intake.json` apply the same field rules.
+The last six create their own n8n containers with their own data and remove both. They never touch the RevFlow instance, the real HubSpot, DeepSeek or Slack, and can run at the same time, though three at once is enough for most computers. The frontend's `npm test` also checks that the form and `01-lead-intake.json` apply the same field rules.
 
 ## Naming
 

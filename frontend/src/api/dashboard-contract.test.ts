@@ -62,6 +62,13 @@ describe('the dashboard workflow fits the schemas', () => {
     expect(runsResponseSchema.parse(run('Build the runs', {}, rows)).runs.map((item) => item.status)).toEqual(['completed', 'synced'])
   })
 
+  it('shows a lead with a mistyped status as failed, instead of rejecting the whole list', () => {
+    const rows = [row(1, { ...done, status: ' failed' }), row(2, done)]
+    expect(leadsOf(rows, deals()).map((lead) => lead.status)).toEqual(['failed', 'completed'])
+    const [mistyped] = runsResponseSchema.parse(run('Build the runs', {}, rows)).runs
+    expect(mistyped).toMatchObject({ status: 'failed', errorMessage: 'The status in n8n is not a valid one.' })
+  })
+
   it('with no rows, which n8n hands over as one empty item', () => {
     expect(leadsOf([{}])).toEqual([])
     expect(run('Build the runs', {}, [{}])).toEqual({ runs: [] })

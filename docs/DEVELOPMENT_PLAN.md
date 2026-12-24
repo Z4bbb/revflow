@@ -12,7 +12,7 @@ Foundation is Phase 0. Phase 1 plans the website and dashboard. The eight phases
 | 5 | AI classification | Done |
 | 6 | Scoring, Slack and reply drafts | Done |
 | | Dashboard connection | Done |
-| 7 | Reliability and error handling | Not started |
+| 7 | Reliability and error handling | Done |
 | 8 | Testing with 30 fictional leads | Not started |
 | 9 | Portfolio documentation and demo | Not started |
 
@@ -102,7 +102,9 @@ Moved here from Phase 4 (decision D7). A read-only n8n webhook gives the dashboa
 
 ## Phase 7: Reliability and error handling
 
-Add retries, handling for exhausted retries, an error workflow, and a review of execution data retention.
+Retries, recovery and failure records came with phases 3 to 6. This phase adds alerts, an error workflow, the deletion of old personal data, and backups with a tested restore.
+
+**Status:** done on 2026-12-25. Tested against fake services, then installed in the owner's n8n, where a test alert reached Slack. See the [results](TEST_PLAN.md#reliability-tests-phase-7).
 
 **Done when:** each external service has been made to fail on purpose, and no lead disappeared or was duplicated.
 

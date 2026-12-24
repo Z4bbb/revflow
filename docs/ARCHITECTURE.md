@@ -58,6 +58,12 @@ Locally, the browser and n8n communicate over plain HTTP on `localhost`.
 
 **The dashboard combines two sources.** n8n's table knows the processing state, and HubSpot knows what a person corrected. Category, intent, review reason and priority are therefore read from HubSpot each time. Using only the table would be simpler, but a finished review would stay on the screen. If HubSpot cannot be asked, the leads show an error instead of values that may be old.
 
+**Alerts read the stored records, not the errors.** A timer looks every 5 minutes for leads that failed or are unfinished after an hour. That also finds a lead that no workflow ever touched, which an error handler alone would miss. n8n's error workflow covers the rest: errors that leave no record, such as a table that cannot be written. An alert may arrive twice but is not lost while Slack is down. For lead messages the choice is the opposite, because a failed alert has no other record of itself. The limit: nothing can alert while n8n is off or the Slack token is wrong.
+
+**Finished leads leave n8n after 90 days.** They hold personal data, and HubSpot is the system of record. 90 days leaves time to look into a problem or a late duplicate. Leads that failed or are unfinished are never deleted, because n8n may hold the only copy. The cost: a deleted lead is no longer in the dashboard.
+
+**A backup does not contain the encryption key.** Together they would open every credential. The earlier method copied n8n's whole folder, whose `config` file holds the key.
+
 **Validation in two places.** The form gives quick feedback. n8n enforces the rules, because anyone can call a webhook without using the form.
 
 ## Development access and runtime access
@@ -79,7 +85,6 @@ RevFlow must work with Claude Code closed.
 | Decision | Decide in | Notes |
 |---|---|---|
 | How the dashboard is protected if it ever leaves this computer | Before any deployment | It would need HTTPS, a limit on password attempts, and separate users |
-| How long submissions stay in the Data Table | Phase 7 | They contain personal data; HubSpot holds the lead once it is `synced` |
 
 ## Local infrastructure
 

@@ -1,0 +1,329 @@
+{
+  "id": "revflowAlerts010",
+  "name": "RevFlow - Alerts",
+  "nodes": [
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000703",
+      "name": "Note 703",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ],
+      "parameters": {
+        "content": "Tells the sales channel when a lead **failed**, when one is **still not finished after an hour**, and when a workflow itself **breaks**. One message per run lists everything new.\n\nSelect the Slack credential in \"Post to Slack\". The channel is in both \"Write\" steps.",
+        "width": 560,
+        "height": 200
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000704",
+      "name": "Note 704",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        700,
+        -260
+      ],
+      "parameters": {
+        "content": "**The opposite choice from a lead message.** A lead is remembered as reported only after Slack confirms. An alert may therefore arrive twice, but it is not lost while Slack is down.\n\nKnown limit: nothing can alert while n8n itself is off, or if the Slack token is wrong. The dashboard still shows the failures.",
+        "width": 560,
+        "height": 200
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000705",
+      "name": "Every 5 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000701",
+      "name": "Find unfinished and failed records",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "lead_submissions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "status",
+              "condition": "neq",
+              "keyValue": "completed"
+            },
+            {
+              "keyName": "status",
+              "condition": "neq",
+              "keyValue": "duplicate"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000706",
+      "name": "Write the lead alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// No name, company or message: the submission ID is enough to find the lead in the dashboard.\nconst CHANNEL = '#revflow-leads'\nconst MOST = 10\nconst MINUTE = 60 * 1000\nconst STEPS = { 'duplicate-check': 'Duplicate check', scoring: 'Scoring', 'crm-sync': 'HubSpot update', 'slack-notification': 'Slack notification', 'reply-draft': 'Reply draft' }\nconst age = (time) => (Date.now() - Date.parse(time)) / MINUTE\nconst escape = (text) => String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')\n\n// Which news there is about a record. A lead that fails again after a repair is new again.\nfunction newsOf(record) {\n  if (record.status === 'failed') return `failed ${record.lastAttemptAt ?? ''}`.trim()\n  // Mistyped by a person, for example. No workflow would ever continue it.\n  if (!['received', 'validated', 'classified', 'synced'].includes(record.status)) return 'unknown status'\n  if (record.status === 'synced' && !record.scoreReasons) return null // Finished before Phase 6.\n  // Every step runs within minutes. A pause of 10 minutes means that something is being tried again.\n  const isQuiet = record.lastAttemptAt ? age(record.lastAttemptAt) >= 10 : record.status === 'received'\n  return age(record.submittedAt) >= 60 && isQuiet && !record.lastAlert ? 'waiting' : null\n}\nconst news = $input.all().map(({ json }) => ({ ...json, news: newsOf(json) })).filter((r) => r.news && r.news !== r.lastAlert)\nif (news.length === 0) return []\n\nconst lines = news.slice(0, MOST).map((r) => {\n  const what = r.status === 'failed' ? `*${STEPS[r.failedStep] ?? 'Processing'} failed.*`\n    : r.news === 'unknown status' ? '*Its status in n8n is not a valid one, so nothing continues it.*'\n    : '*Not finished after an hour, still being tried.*'\n  return `• Lead ${escape(r.submissionId).slice(0, 8)}: ${what} ${escape(r.errorMessage)}`.trim()\n})\nif (news.length > MOST) lines.push(`and ${news.length - MOST} more`)\nconst title = news.length === 1 ? 'RevFlow: 1 lead needs attention' : `RevFlow: ${news.length} leads need attention`\n\nreturn [{ json: {\n  reported: news.map(({ id, news }) => ({ id, lastAlert: news })),\n  message: { channel: CHANNEL, text: title, unfurl_links: false, unfurl_media: false, blocks: [\n    { type: 'section', text: { type: 'plain_text', text: title, emoji: false } },\n    { type: 'section', text: { type: 'mrkdwn', text: lines.join('\\n').slice(0, 2900), verbatim: true } },\n    { type: 'context', elements: [{ type: 'mrkdwn', text: 'Details: Automation activity in the dashboard.', verbatim: true }] },\n  ] },\n} }]\n"
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000707",
+      "name": "When a workflow breaks",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        240
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000708",
+      "name": "Write the workflow alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        240
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The error text is left out, because it can repeat customer data. n8n shows it under Executions.\nconst CHANNEL = '#revflow-leads'\nconst HOUR = 60 * 60 * 1000\nconst { workflow, execution } = $input.first().json\n\n// A broken timer fails every 5 minutes. One message an hour per workflow is enough.\nconst told = $getWorkflowStaticData('global')\nif (Date.now() - (told[workflow.id] ?? 0) < HOUR) return []\ntold[workflow.id] = Date.now()\n\nconst escape = (text) => String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')\nconst title = `${workflow.name} stopped with an error`\nconst text = `Step: ${escape(execution?.lastNodeExecuted ?? 'unknown')}. Execution ${escape(execution?.id ?? 'unknown')} in n8n has the details. Further errors of this workflow are not reported for an hour.`\n\nreturn [{ json: { reported: [], message: { channel: CHANNEL, text: title, unfurl_links: false, unfurl_media: false, blocks: [\n  { type: 'section', text: { type: 'plain_text', text: title, emoji: false } },\n  { type: 'section', text: { type: 'mrkdwn', text, verbatim: true } },\n] } } }]\n"
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000702",
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://slack.com/api/chat.postMessage",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "slackApi",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.message) }}",
+        "options": {
+          "timeout": 15000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000709",
+      "name": "Stop if Slack did not take it",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        120
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const { statusCode, body } = $input.first().json\nif (statusCode !== 200 || body?.ok !== true) {\n  const reason = typeof body?.error === 'string' ? body.error.replace(/[^a-z_]/g, '').slice(0, 60) : `status ${statusCode}`\n  throw new Error(`Slack did not take the alert: ${reason}. It is tried again in 5 minutes.`)\n}\nconst source = $('Write the lead alert').isExecuted ? $('Write the lead alert') : $('Write the workflow alert')\nreturn source.first().json.reported.map((json) => ({ json }))\n"
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000710",
+      "name": "Remember what was reported",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1200,
+        120
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "lead_submissions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lastAlert": "={{ $json.lastAlert }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "lastAlert",
+              "displayName": "lastAlert",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    }
+  ],
+  "connections": {
+    "Every 5 minutes": {
+      "main": [
+        [
+          {
+            "node": "Find unfinished and failed records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find unfinished and failed records": {
+      "main": [
+        [
+          {
+            "node": "Write the lead alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the lead alert": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When a workflow breaks": {
+      "main": [
+        [
+          {
+            "node": "Write the workflow alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the workflow alert": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to Slack": {
+      "main": [
+        [
+          {
+            "node": "Stop if Slack did not take it",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stop if Slack did not take it": {
+      "main": [
+        [
+          {
+            "node": "Remember what was reported",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Manila",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": true,
+    "executionTimeout": 60,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "active": false,
+  "pinData": {},
+  "tags": []
+}

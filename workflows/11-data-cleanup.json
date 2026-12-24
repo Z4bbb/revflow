@@ -1,0 +1,165 @@
+{
+  "id": "revflowCleanup11",
+  "name": "RevFlow - Data Cleanup",
+  "nodes": [
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000712",
+      "name": "Note 712",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ],
+      "parameters": {
+        "content": "**Deletes personal data that n8n no longer needs.** A finished lead leaves n8n 90 days after the customer's last request. It stays in HubSpot, and is no longer in the dashboard.\n\nLeads that failed or are not finished are never deleted. The number of days is in \"Choose what is old enough\".",
+        "width": 580,
+        "height": 200
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000713",
+      "name": "Every hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000711",
+      "name": "Read all requests",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "lead_submissions"
+        },
+        "returnAll": true
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000714",
+      "name": "Choose what is old enough",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const KEEP_DAYS = 90\nconst DAY = 24 * 60 * 60 * 1000\nconst rows = $input.all().map((item) => item.json)\nconst isFinished = (row) => row.status === 'completed' || (row.status === 'synced' && !row.scoreReasons) // The second ended before Phase 6.\n\n// A lead and its resends go together. An invalid date is never old enough.\nconst groups = Map.groupBy(rows, (row) => row.duplicateOf ?? row.id)\nconst old = [...groups.entries()].filter(([originalId, group]) => {\n  const original = group.find((row) => row.id === originalId)\n  const copiesDone = group.every((row) => row === original || row.status === 'duplicate')\n  return (!original || isFinished(original)) && copiesDone && group.every((row) => Date.now() - Date.parse(row.submittedAt) > KEEP_DAYS * DAY)\n})\n\n// Copies first: if n8n stops halfway, the original is still there and the rest goes next time.\nreturn old.flatMap(([, group]) => group).sort((a, b) => b.id - a.id).map(({ id, status }) => ({ json: { id, status } }))\n"
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000715",
+      "name": "Delete them",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "lead_submissions"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "={{ $json.status }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    }
+  ],
+  "connections": {
+    "Every hour": {
+      "main": [
+        [
+          {
+            "node": "Read all requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read all requests": {
+      "main": [
+        [
+          {
+            "node": "Choose what is old enough",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choose what is old enough": {
+      "main": [
+        [
+          {
+            "node": "Delete them",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Manila",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": true,
+    "executionTimeout": 60,
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "revflowAlerts010"
+  },
+  "active": false,
+  "pinData": {},
+  "tags": []
+}

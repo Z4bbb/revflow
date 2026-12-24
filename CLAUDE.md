@@ -2,9 +2,9 @@
 
 AI-assisted lead management for **Northstar Office Supply**, a fictional office supply business. A portfolio project: it must be realistic, explainable in an interview, and honest about what works. All businesses, people and leads are synthetic.
 
-## Current phase: dashboard connection, after Phase 6
+## Current phase: 7, reliability (done)
 
-Phases 1 to 6 are done: the form posts to n8n, which validates, stores and deduplicates each request, lets DeepSeek classify the message, calculates a score, writes a contact and a deal to HubSpot, posts to Slack and adds a reply draft (`workflows/README.md`). The dashboard now reads real leads through a password-protected n8n webhook, or shows labeled sample data if none is set. Until the owner starts the next phase, do **not**:
+Phases 1 to 6 are done: the form posts to n8n, which validates, stores and deduplicates each request, lets DeepSeek classify the message, calculates a score, writes a contact and a deal to HubSpot, posts to Slack and adds a reply draft (`workflows/README.md`). The dashboard now reads real leads through a password-protected n8n webhook, or shows labeled sample data if none is set. Phase 7 added alerts for failed or stuck leads, the deletion of old personal data, and tested backups. Until the owner starts the next phase, do **not**:
 
 - show real customer data, or let the dashboard change anything
 - add user accounts, or open n8n or the dashboard to other computers
@@ -43,6 +43,7 @@ There is no separate backend or database. Adding either needs a documented reaso
 
 - `docs/`: overview, architecture, business rules, data model, plan, integrations, test plan, UX specs, design system, frontend architecture
 - `workflows/`: exported n8n workflows, with export rules in its README
+- `scripts/`: backup and restore of the n8n data
 - `.claude/`: agents, path-scoped rules, skills, shared permissions
 - `frontend/`: the React app
 - `tests/workflows/`: automated tests of the exported workflows

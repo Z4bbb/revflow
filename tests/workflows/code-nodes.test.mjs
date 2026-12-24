@@ -276,6 +276,51 @@ test('every step that can fail after a claim records the failure', () => {
   }
 })
 
+test('alerts: new failures and leads that hang, each reported once', () => {
+  const write = new Function('$input', code('10-alerts.json', 'Write the lead alert'))
+  const ago = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString()
+  const reported = (...records) => (write(input(records.map((r, i) => ({ id: i + 1, submissionId: '3f0c2f8e-1b7a', submittedAt: ago(90), lastAttemptAt: null, lastAlert: null, ...r }))))[0]?.json.reported ?? []).map((r) => r.id)
+  const at = ago(3)
+  assert.deepEqual(reported({ status: 'failed', lastAttemptAt: at }, { status: 'failed', lastAttemptAt: at, lastAlert: `failed ${at}` }, { status: 'failed', lastAttemptAt: at, lastAlert: 'waiting' }), [1, 3])
+  assert.deepEqual(reported({ status: 'received' }, { status: 'received', submittedAt: ago(59) }, { status: 'received', lastAlert: 'waiting' }), [1])
+  assert.deepEqual(reported({ status: 'classified', lastAttemptAt: ago(15) }, { status: 'classified', lastAttemptAt: ago(1) }, { status: 'validated' }), [1], 'a correction that is just being processed is not news')
+  assert.deepEqual(reported({ status: 'synced', scoreReasons: null, lastAttemptAt: ago(15) }), [], 'finished before Phase 6')
+  for (const status of [' failed', 'Failed', '', null]) {
+    assert.deepEqual(reported({ status, submittedAt: ago(5) }, { status, lastAlert: 'unknown status' }), [1], 'a mistyped status')
+    assert.match(JSON.stringify(write(input([{ id: 1, submissionId: 'a', status, submittedAt: ago(5) }]))), /not a valid one, so nothing continues it/)
+  }
+  const [{ json }] = write(input(Array.from({ length: 12 }, (_, id) => ({ id, status: 'failed', submissionId: 'abcdefgh-1', failedStep: 'crm-sync', errorMessage: '<!channel>', companyName: 'Secret Co', email: 'ana@example.com', submittedAt: ago(5) }))))
+  const text = JSON.stringify(json.message)
+  assert.match(text, /12 leads need attention/); assert.match(text, /and 2 more/); assert.equal(json.reported.length, 12)
+  assert.ok(!/<!|Secret|example\.com/.test(text))
+})
+
+test('a broken workflow is reported once an hour, without the error text', () => {
+  const store = {}, write = new Function('$input', '$getWorkflowStaticData', code('10-alerts.json', 'Write the workflow alert'))
+  const event = (id) => write(input([{ workflow: { id, name: `RevFlow - ${id}` }, execution: { id: '7', lastNodeExecuted: 'Save submission', error: { message: 'ana@example.com' } } }]), () => store)
+  const [first] = event('a')
+  assert.match(JSON.stringify(first), /RevFlow - a stopped with an error/); assert.ok(!JSON.stringify(first).includes('example.com'))
+  assert.equal(event('a').length, 0); assert.equal(event('b').length, 1)
+  store.a -= 61 * 60_000; assert.equal(event('a').length, 1)
+})
+
+test('cleanup: only finished leads, with their copies, and only after 90 days', () => {
+  const choose = new Function('$input', code('11-data-cleanup.json', 'Choose what is old enough'))
+  const days = (n) => new Date(Date.now() - n * 24 * 60 * 60_000).toISOString()
+  const chosen = (...rows) => choose(input(rows.map((r) => ({ duplicateOf: null, scoreReasons: '[]', submittedAt: days(91), ...r })))).map(({ json }) => json.id)
+  assert.deepEqual(chosen({ id: 1, status: 'completed' }, { id: 2, status: 'completed', submittedAt: days(89) }, { id: 3, status: 'synced', scoreReasons: null }), [3, 1])
+  assert.deepEqual(chosen(...['failed', 'received', 'validated', 'classified', 'synced'].map((status, i) => ({ id: i + 1, status }))), [])
+  assert.deepEqual(chosen({ id: 1, status: 'completed' }, { id: 2, status: 'duplicate', duplicateOf: 1 }), [2, 1], 'copies first')
+  assert.deepEqual(chosen({ id: 1, status: 'completed' }, { id: 2, status: 'duplicate', duplicateOf: 1, submittedAt: days(5) }), [], 'the customer wrote again')
+  assert.deepEqual(chosen({ id: 1, status: 'failed' }, { id: 2, status: 'duplicate', duplicateOf: 1 }), [])
+  assert.deepEqual(chosen({ id: 1, status: 'completed', submittedAt: null }, { id: 2, status: 'completed', submittedAt: 'x' }), [], 'an unreadable date')
+  assert.deepEqual(choose(input([])), [])
+})
+
+test('workflows that nobody watches report their own errors', () => {
+  for (const file of ['01-lead-intake.json', '03-lead-recovery.json', '11-data-cleanup.json']) assert.equal(load(file).settings.errorWorkflow, load('10-alerts.json').id)
+})
+
 test('everything that gives out stored data asks for a password, and never saves a copy of it', () => {
   const { nodes, settings } = load('09-dashboard-api.json')
   const hooks = nodes.filter((node) => node.type.endsWith('.webhook'))
@@ -285,8 +330,8 @@ test('everything that gives out stored data asks for a password, and never saves
 })
 
 test('exports hold no pinned data, credentials, or outside connections except HubSpot, DeepSeek and Slack, and nothing that can send email', () => {
-  const allowed = /^n8n-nodes-base\.(stickyNote|manualTrigger|scheduleTrigger|webhook|respondToWebhook|code|if|set|dataTable|executeWorkflow|executeWorkflowTrigger|stopAndError)$/
-  for (const file of ['00-setup-storage.json', '01-lead-intake.json', '02-lead-processing.json', '03-lead-recovery.json', '04-hubspot-sync.json', '05-hubspot-request.json', '06-setup-hubspot.json', '07-ai-classification.json', '08-notifications.json', '09-dashboard-api.json']) {
+  const allowed = /^n8n-nodes-base\.(stickyNote|manualTrigger|scheduleTrigger|webhook|respondToWebhook|code|if|set|dataTable|executeWorkflow|executeWorkflowTrigger|errorTrigger|stopAndError)$/
+  for (const file of ['00-setup-storage.json', '01-lead-intake.json', '02-lead-processing.json', '03-lead-recovery.json', '04-hubspot-sync.json', '05-hubspot-request.json', '06-setup-hubspot.json', '07-ai-classification.json', '08-notifications.json', '09-dashboard-api.json', '10-alerts.json', '11-data-cleanup.json']) {
     const workflow = load(file)
     assert.deepEqual(workflow.pinData, {})
     // The node types allowed below include no email node. HubSpot can send email too, so its paths are checked as well.
@@ -294,7 +339,7 @@ test('exports hold no pinned data, credentials, or outside connections except Hu
     for (const node of workflow.nodes) {
       if (file.startsWith('05') && ['Ask HubSpot', 'Read from HubSpot'].includes(node.name)) assert.match(node.parameters.url, /^=https:\/\/api\.hubapi\.com\{\{/)
       else if (file.startsWith('07') && node.name === 'Ask DeepSeek') assert.equal(node.parameters.url, 'https://api.deepseek.com/chat/completions')
-      else if (file.startsWith('08') && node.name === 'Post to Slack') assert.equal(node.parameters.url, 'https://slack.com/api/chat.postMessage')
+      else if (/^(08|10)/.test(file) && node.name === 'Post to Slack') assert.equal(node.parameters.url, 'https://slack.com/api/chat.postMessage')
       else assert.match(node.type, allowed, `${file}: ${node.name}`)
       assert.equal(node.credentials, undefined)
     }

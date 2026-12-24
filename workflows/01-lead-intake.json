@@ -479,7 +479,8 @@
     "saveDataErrorExecution": "all",
     "saveManualExecutions": true,
     "executionTimeout": 60,
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "revflowAlerts010"
   },
   "active": false,
   "pinData": {},

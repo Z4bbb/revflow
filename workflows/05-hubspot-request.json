@@ -12,7 +12,7 @@
         -240
       ],
       "parameters": {
-        "content": "**The only place that holds the HubSpot credential.** Select it in \"Ask HubSpot\" and \"Read from HubSpot\" after importing.\n\nAlways answers with a status code, also for errors, so that the caller decides what to do. 0 means that no answer came.",
+        "content": "**The only place that holds the HubSpot credential.** Select it in \"Ask HubSpot\" and \"Read from HubSpot\" after importing.\n\nAlways answers with a status code, also for errors, so that the caller decides what to do. 0 means that no answer came, and `reason` then holds why, if n8n says so.",
         "width": 520,
         "height": 200
       }
@@ -218,6 +218,12 @@
               "name": "body",
               "type": "object",
               "value": "={{ {} }}"
+            },
+            {
+              "id": "7e5f0000-0000-4000-8000-000000000700",
+              "name": "reason",
+              "type": "string",
+              "value": "={{ (JSON.stringify($json.error ?? '').match(/refused the connection|connection to the server was closed|connection timed out|connection cannot be established|DNS server returned an error|connection was aborted|host is unreachable/) ?? [''])[0] }}"
             }
           ]
         },

@@ -113,7 +113,7 @@ Automated, on 2026-12-24, with fake services:
 |---|---|---|
 | `tests/workflows/dashboard.integration.mjs` | No login and wrong logins, requests from the local site and from another one, empty lists, corrections made in HubSpot, resends, a deleted deal, failures, HubSpot down and storage down | 10 of 10 |
 | `tests/workflows/code-nodes.test.mjs` | Also that both addresses need a login, only read, and save no copy of their answers | 36 of 36 |
-| Frontend `npm test` | Also the login, and the workflow's code against the schemas of the dashboard | 169 of 169 |
+| Frontend `npm test` (170 of 170 since Phase 7) | Also the login, and the workflow's code against the schemas of the dashboard | 169 of 169 |
 
 By script, on 2026-12-24, the built site in Chrome with a stand-in for n8n: signing in and out, a wrong password, a refused login, HubSpot down, n8n off, nothing in browser storage, no login in the built files, and no sideways scrolling at 360 px. All 15 checks passed. This script is not part of the repository.
 
@@ -130,6 +130,27 @@ By hand, on 2026-12-24, in the owner's local n8n:
 **Found on the way:** the nine leads from before Phase 6 end at `synced`, so they would have been shown as "Processing" forever. They are now sent as `completed`, with a test.
 
 Not confirmed one by one: a review cleared in the real HubSpot disappearing from the dashboard, which only the fake HubSpot has shown. Not tested: a screen reader. There is no limit on password attempts.
+
+## Reliability tests (Phase 7)
+
+Automated, on 2026-12-24, with fake services and throwaway containers:
+
+| Suite | Covers | Result |
+|---|---|---|
+| `tests/workflows/reliability.integration.mjs` | Alerts for failed, repeated and stuck leads; Slack down during an alert; intake that cannot save; deletion of old leads; backup, a damaged backup, and restore with working credentials | 7 of 7 |
+| `tests/workflows/code-nodes.test.mjs` | Also when an alert is due, and which rows are old enough to delete | 40 of 40 |
+| The five earlier integration suites, because shared workflows changed | Intake 17, HubSpot 13, classification 13, notifications 16, dashboard 10 | All passed |
+
+**Found on the way**
+- The old backup instructions copied n8n's `config` file, which holds the encryption key, next to the credentials it protects. No backup had been made with them. A test now searches a backup for the real key.
+- During the live check, a status typed with a space in front (" failed") reached Slack as "still being tried", although nothing would continue it. On an original lead it would also have made the dashboard reject its whole list. Such a lead is now shown and reported as failed, with tests.
+- "HubSpot could not be reached" did not say why. The reason is now recorded, for example "connection timed out".
+
+**Still unexplained:** two failures seen once each in earlier phases, one intake test and one run of the notifications suite. Neither came back, including here with three suites at a time. If a suite fails, keep its full output.
+
+By hand, on 2026-12-24, in the owner's n8n: a backup was made and checked, the workflows were installed, and the owner reported an alert in the real Slack channel. For a second test with a correct `failed`, n8n recorded that Slack confirmed the alert. The corrected workflows were then installed. The mistyped status was not tried again with them.
+
+**Not tested yet:** a restore of the owner's real data, and a restore on another computer. Backup and restore are tested on Windows only.
 
 ## Dataset: 30 fictional leads
 

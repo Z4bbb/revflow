@@ -78,7 +78,7 @@ export function startN8n({ name: NAME, port: PORT }) {
   }
   /** n8n registers webhooks one by one after it reports ready. An unknown one answers 404. */
   async function waitHooks() {
-    for (const path of ['lead-intake', 'test-rows', 'test-edit', 'test-recover', 'test-setup', 'test-setup-claims', 'test-claims', 'test-hide-table', 'test-show-table', 'test-setup-hubspot', 'test-old-table', 'test-drop-table']) {
+    for (const path of ['lead-intake', 'test-rows', 'test-edit', 'test-recover', 'test-setup', 'test-setup-claims', 'test-claims', 'test-hide-table', 'test-show-table', 'test-setup-hubspot', 'test-old-table', 'test-drop-table', 'test-alerts', 'test-cleanup']) {
       let status = 0
       for (let i = 0; i < 40 && (status === 0 || status === 404); i++) {
         if (i > 0) await sleep(500)
@@ -109,6 +109,7 @@ export function startN8n({ name: NAME, port: PORT }) {
   /** The real timer repeats every 5 minutes; here a run that fails must be noticed. n8n also answers
    * 500 when nothing was due ("No item to return"), which is fine. */
   const recover = async () => assert.notEqual((await post('test-recover')).body?.message, 'Error in workflow', 'recovery ran')
+  const alert = () => post('test-alerts'), cleanUp = () => post('test-cleanup')
   const claimsOf = async (row) => (await post('test-claims')).body.filter((c) => c.rowId === row.id).length
   async function until(check, what) {
     for (let i = 0; i < 80; i++) { const value = await check(); if (value) return value; await sleep(250) }
@@ -161,10 +162,12 @@ export function startN8n({ name: NAME, port: PORT }) {
     assert.ok(askAi.parameters.url.startsWith('https://api.deepseek.com/'))
     askAi.parameters.url = askAi.parameters.url.replace('https://api.deepseek.com', `http://host.docker.internal:${aiServer.address().port}`)
     askAi.credentials = { deepSeekApi: { id: 'testDeepSeekKey0', name: 'Fake AI key' } }
-    const askSlack = notifications.nodes.find((node) => node.name === 'Post to Slack')
-    assert.ok(askSlack.parameters.url.startsWith('https://slack.com/'))
-    askSlack.parameters.url = askSlack.parameters.url.replace('https://slack.com', `http://host.docker.internal:${slackServer.address().port}`)
-    askSlack.credentials = { slackApi: { id: 'testSlackToken00', name: 'Fake Slack token' } }
+    const alerts = load('10-alerts.json'), cleanup = load('11-data-cleanup.json')
+    for (const askSlack of [notifications, alerts].map(({ nodes }) => nodes.find((node) => node.name === 'Post to Slack'))) {
+      assert.ok(askSlack.parameters.url.startsWith('https://slack.com/'))
+      askSlack.parameters.url = askSlack.parameters.url.replace('https://slack.com', `http://host.docker.internal:${slackServer.address().port}`)
+      askSlack.credentials = { slackApi: { id: 'testSlackToken00', name: 'Fake Slack token' } }
+    }
     const check = processing.nodes.find((node) => node.name === 'Look for the original')
     check.parameters.jsCode = "if ($('Confirm claim').first().json.companyName === 'FAIL') throw new Error('test')\n" + check.parameters.jsCode
     processing.nodes.push({ id: randomUUID(), name: 'Count claim', type: 'n8n-nodes-base.dataTable', typeVersion: 1.1, position: [1100, 400],
@@ -184,6 +187,8 @@ export function startN8n({ name: NAME, port: PORT }) {
     const startByWebhook = (workflow, name, path) => Object.assign(workflow.nodes.find((node) => node.name === name), { type: 'n8n-nodes-base.webhook', typeVersion: 2.3, webhookId: randomUUID(),
       parameters: { httpMethod: 'POST', path, responseMode: 'lastNode', options: {} } })
     startByWebhook(recovery, 'Every 5 minutes', 'test-recover')
+    startByWebhook(alerts, 'Every 5 minutes', 'test-alerts')
+    startByWebhook(cleanup, 'Every hour', 'test-cleanup')
     startByWebhook(setup, 'Run once by hand', 'test-setup-hubspot')
     startByWebhook(storage, 'Run once by hand', 'test-setup')
 
@@ -196,7 +201,7 @@ export function startN8n({ name: NAME, port: PORT }) {
     const folder = mkdtempSync(join(tmpdir(), 'revflow-'))
     const prepare = `${NAME}-prepare`
     // Called workflows first: n8n refuses to publish a workflow that calls an unpublished one.
-    const workflows = [request, dashboard, notifications, sync, classification, processing, intake, recovery, setup, storage, helperWorkflow()]
+    const workflows = [alerts, cleanup, request, dashboard, notifications, sync, classification, processing, intake, recovery, setup, storage, helperWorkflow()]
     try {
       quiet('rm', '-f', prepare)
       docker('run', '-d', '--name', prepare, '-v', `${NAME}:/home/node/.n8n`, '-e', 'N8N_ENCRYPTION_KEY', '-e', 'N8N_DIAGNOSTICS_ENABLED=false', '--entrypoint', 'sleep', IMAGE, '600')
@@ -229,6 +234,6 @@ export function startN8n({ name: NAME, port: PORT }) {
     quiet('rm', '-f', NAME); quiet('volume', 'rm', NAME)
   })
 
-  return { hubspot, deepseek, slack, post, rows, rowsOf, edit, recover, claimsOf, until, settled, lead, waitReady, waitHooks, urlBase: URL_BASE,
+  return { hubspot, deepseek, slack, post, rows, rowsOf, edit, recover, alert, cleanUp, claimsOf, until, settled, lead, waitReady, waitHooks, urlBase: URL_BASE, encryptionKey: env.N8N_ENCRYPTION_KEY,
     kill: () => docker('kill', NAME), start: () => docker('start', NAME) }
 }

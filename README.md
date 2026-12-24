@@ -2,7 +2,7 @@
 
 AI-assisted lead management for **Northstar Office Supply**, a fictional office supply company. RevFlow is designed to take a website inquiry, classify it with AI, score it with fixed rules, record it in HubSpot, notify sales in Slack, and prepare a reply draft in HubSpot for a person to review.
 
-> **Status: Phase 6, scoring and notifications.** The quote form can send to local n8n, which validates, stores and deduplicates requests and writes each one to HubSpot as a contact and a deal. DeepSeek first classifies the message, and uncertain results are flagged for review. Fixed rules then calculate a score, strong or uncertain leads are posted to Slack, and strong ones get a reply draft. The dashboard shows sample data by default, and can read the real leads from n8n after signing in.
+> **Status: Phase 7, reliability.** The quote form can send to local n8n, which validates, stores and deduplicates requests and writes each one to HubSpot as a contact and a deal. DeepSeek first classifies the message, and uncertain results are flagged for review. Fixed rules then calculate a score, strong or uncertain leads are posted to Slack, and strong ones get a reply draft. The dashboard shows sample data by default, and can read the real leads from n8n after signing in. Failed or stuck leads are reported in Slack, and old personal data is deleted from n8n.
 
 ```
 Form → n8n webhook → validate → deduplicate → classify (AI) → score (rules) → HubSpot → Slack + reply draft
@@ -78,31 +78,25 @@ Requires Docker Desktop. Commands are for Windows PowerShell, run from the proje
 
 ### Back up
 
-n8n is stopped first so that its database file is copied in a consistent state.
-
 ```powershell
-New-Item -ItemType Directory -Force backups | Out-Null
-$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-docker compose stop
-docker run --rm -v revflow_n8n_data:/data:ro -v "${PWD}\backups:/backup" alpine:3 tar czf "/backup/n8n-data-$stamp.tgz" -C /data .
-docker compose start
+powershell -ExecutionPolicy Bypass -File scripts\backup.ps1
 ```
 
-`backups/` is ignored by Git. A backup is only useful with the matching key from `.env`, so store the two separately.
+This saves n8n's database (workflows, encrypted credentials and stored leads) in `backups\`, while n8n keeps running. The copy is checked before it is saved, and the 14 newest are kept.
+
+- **The key is not in the backup.** Keep the key from `.env` in a password manager. Without it, the credentials in a backup cannot be read, by a thief or by you.
+- **Backups hold personal data** and are ignored by Git. Data that n8n has deleted stays in them until they are replaced by newer ones.
+- Nothing makes backups on its own. Run it before each update and after changing workflows or credentials. A copy on the same disk does not help if the disk breaks.
 
 ### Recover
 
-**This replaces all current n8n data.** Make a backup first if anything there matters. On a new computer, put the original key in `.env` before starting.
+**This replaces all current n8n data**, including leads that arrived after the backup. On a new computer, first put the original key in `.env` and run `docker compose up --no-start`.
 
 ```powershell
-$file = "n8n-data-YYYYMMDD-HHMMSS.tgz"   # a file in backups\
-docker compose up --no-start
-docker compose stop
-docker run --rm -v revflow_n8n_data:/data -v "${PWD}\backups:/backup:ro" alpine:3 sh -c "tar tzf /backup/$file > /dev/null && find /data -mindepth 1 -delete && tar xzf /backup/$file -C /data"
-docker compose start
+powershell -ExecutionPolicy Bypass -File scripts\restore.ps1 -File backups\revflow-YYYYMMDD-HHMMSS.sqlite
 ```
 
-The archive is checked before anything is deleted, so a wrong file name leaves the data unchanged.
+The file is checked before anything is touched, and you are asked to confirm. The replaced database stays in n8n's data folder as `database.sqlite.before-restore` until the next restore.
 
 ## Security
 

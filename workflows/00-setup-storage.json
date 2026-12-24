@@ -186,6 +186,10 @@
             {
               "name": "replyDraftId",
               "type": "string"
+            },
+            {
+              "name": "lastAlert",
+              "type": "string"
             }
           ]
         },
