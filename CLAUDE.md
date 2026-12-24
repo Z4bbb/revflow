@@ -2,12 +2,12 @@
 
 AI-assisted lead management for **Northstar Office Supply**, a fictional office supply business. A portfolio project: it must be realistic, explainable in an interview, and honest about what works. All businesses, people and leads are synthetic.
 
-## Current phase: 4, HubSpot integration
+## Current phase: 5, AI classification
 
-Phases 1 to 3 are done: the form posts to n8n, which validates, stores and deduplicates. Phase 4 writes each validated request to HubSpot as a contact and a deal (`workflows/README.md`). The dashboard uses labeled sample data until after Phase 6. Until the owner starts the next phase, do **not**:
+Phases 1 to 4 are done: the form posts to n8n, which validates, stores, deduplicates, and writes each request to HubSpot as a contact and a deal. Phase 5 lets DeepSeek classify the message before that write (`workflows/README.md`). The dashboard uses labeled sample data until after Phase 6. Until the owner starts the next phase, do **not**:
 
-- build AI classification or scoring logic
-- connect DeepSeek, Slack or Gmail at runtime
+- build scoring logic
+- connect Slack or Gmail at runtime
 - show real customer data, or add authentication
 - create the 30-lead dataset, or deploy anything
 

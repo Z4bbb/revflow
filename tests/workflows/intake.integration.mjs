@@ -8,14 +8,15 @@ import { minutesAgo, startN8n } from './n8n-harness.mjs'
 const { post, rows, rowsOf, edit, recover, claimsOf, until, settled, lead, waitReady, waitHooks, urlBase, kill, start } = startN8n({ name: 'revflow-intake-test', port: 5688 })
 
 test('normal: every field is stored before the answer, then the lead is processed', async () => {
-  const sent = lead({ email: 'Ana.Reyes@Example.com', phone: '555-010-0199', companySize: '11-50', budgetRange: '5000-19999', timeline: '1-3-months', customer_inquiry_category: 'office-setup', extra: 'ignored', ai_inquiry_category: 'support' })
+  const sent = lead({ email: 'Ana.Reyes@Example.com', phone: '555-010-0199', companySize: '11-50', budgetRange: '5000-19999', timeline: '1-3-months', customer_inquiry_category: 'office-setup', extra: 'ignored', ai_inquiry_category: 'support', classifiedRowId: 1 })
   const answer = await post('lead-intake', sent)
   assert.equal(answer.status, 200)
   assert.deepEqual(answer.body, { submissionId: sent.submissionId })
   const [stored] = await settled('ana.reyes@example.com')
   for (const key of ['submissionId', 'source', 'firstName', 'lastName', 'email', 'phone', 'companyName', 'companySize', 'message', 'budgetRange', 'timeline', 'customer_inquiry_category']) assert.equal(stored[key], sent[key], key)
   assert.equal(stored.status, 'synced'); assert.equal(stored.attempts, 1)
-  assert.ok(!('ai_inquiry_category' in stored) && !('extra' in stored))
+  // This is row 1, so a forged classification that got through would have been kept.
+  assert.equal(stored.id, 1); assert.equal(stored.ai_inquiry_category, 'office-setup'); assert.ok(!('extra' in stored))
   assert.match(stored.submittedAt, /Z$/)
 })
 

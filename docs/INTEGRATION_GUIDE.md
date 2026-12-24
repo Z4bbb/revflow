@@ -11,7 +11,7 @@ Checked against official documentation on 2026-12-23. These tools change often, 
 | HubSpot Developer MCP | Claude Code's access to HubSpot app development tools | Development | Not installed; not recommended for v1 |
 | n8n lead intake webhook | Receives, checks and stores quote requests | Runtime | Tested in throwaway containers; installed in the owner's n8n on 2026-12-24 |
 | HubSpot REST API | RevFlow's CRM integration | Runtime | Working in the test account since 2026-12-24 ([results](TEST_PLAN.md#hubspot-tests-phase-4)) |
-| DeepSeek API | RevFlow's AI classification | Runtime | Phase 5 |
+| DeepSeek API | RevFlow's AI classification | Runtime | Working since 2026-12-24 ([results](TEST_PLAN.md#ai-classification-tests-phase-5)) |
 | Slack | RevFlow's notifications | Runtime | Phase 6 |
 | Gmail | RevFlow's draft creation | Runtime | Phase 6 |
 
@@ -176,7 +176,7 @@ Source: [HubSpot's developer MCP documentation](https://developers.hubspot.com/d
 
 ## Runtime integrations
 
-HubSpot is built. The other notes prepare for the phase that builds each one.
+HubSpot and DeepSeek are built. The other notes prepare for the phase that builds each one.
 
 ### HubSpot REST API (Phase 4)
 
@@ -191,9 +191,13 @@ HubSpot is built. The other notes prepare for the phase that builds each one.
 ### DeepSeek API (Phase 5)
 
 - **Authentication:** API key. Usage is paid.
-- **Model:** `deepseek-flash` is the lower-cost current model and a sensible first choice. Check names again in Phase 5, because older ones have been retired.
+- **Credential:** save the key in n8n as a **DeepSeek** credential.
+- **Model:** `deepseek-flash`, the lower-cost of the two current models (checked in DeepSeek's documentation on 2026-12-24). Older names have been retired before, so check again if requests start to fail with 400 or 404.
+- **Thinking is on by default** and is switched off in the request. It costs more, and the temperature has no effect while it is on.
+- **Price on 2026-12-24,** per million tokens at peak hours: $0.30 in, $1.20 out. One lead should cost well under $0.001 (an estimate, not measured).
 - **JSON output** guarantees neither the schema nor content. DeepSeek documents that a response can come back blank, so n8n must handle empty and invalid output.
-- **Access from n8n:** the Chat DeepSeek node (used with an n8n AI chain) or the HTTP Request node. Decide in Phase 5.
+- **Errors:** 401 is a wrong key and 402 an empty balance. Neither is retried. 429 and 5xx are.
+- **HTTP Request node, not the Chat DeepSeek node:** the request is visible in the export, and a test can point it at a fake DeepSeek.
 
 ### Slack (Phase 6)
 

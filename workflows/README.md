@@ -8,9 +8,10 @@ Exported n8n workflows. The copy running in n8n and the JSON file here are separ
 | `01-lead-intake.json` | Validates a submission, saves it, answers the form | The form (`POST /webhook/lead-intake`) |
 | `02-lead-processing.json` | Checks one saved record for duplicates and marks it `validated` | Workflows 01 and 03 |
 | `03-lead-recovery.json` | Finds unfinished records and continues them | Every 5 minutes, or by hand |
-| `04-hubspot-sync.json` | Writes one validated record to HubSpot and marks it `synced` | Workflows 02 and 03 |
+| `04-hubspot-sync.json` | Writes one classified record to HubSpot and marks it `synced` | Workflows 07 and 03 |
 | `05-hubspot-request.json` | Sends one request to HubSpot. The only place that holds the credential. | Workflows 04 and 06 |
-| `06-setup-hubspot.json` | Creates the five deal properties in HubSpot | You, once |
+| `06-setup-hubspot.json` | Creates the nine deal properties in HubSpot | You, once |
+| `07-ai-classification.json` | Asks DeepSeek what one validated record is about and marks it `classified`. The only place that holds the DeepSeek credential. | Workflows 02 and 03 |
 
 Several workflows instead of one, because recovery uses the same steps as intake, and because each step fails and is retried on its own terms.
 
@@ -24,6 +25,8 @@ form → validate ─ invalid → 400 with field errors, nothing stored
         answer 200 { submissionId }
           │
         process: claim → look for the original → duplicate | validated
+          │
+        classify: claim → ask the AI → check its answer → classified, with a review reason if needed
           │
         sync: claim → contact → deal → link them → synced
 ```
@@ -39,11 +42,22 @@ form → validate ─ invalid → 400 with field errors, nothing stored
 | Claim record | `attempts` + 1 | Only one run succeeds, because the update requires the number it just read | The row stays `received` | 1 | Recovery picks it up |
 | Duplicate check | None; it only reads | Same result | `failedStep` and `errorMessage` recorded | 3 runs, at least 5 minutes apart | `failed` |
 | Mark as duplicate or validated | Updates the row | Same result | As above | As above | `failed` |
+| Ask the AI | A paid question to DeepSeek | Asked again only if n8n stopped before the answer was saved | A reason recorded | 3 runs, about 5 minutes apart; none after a refused request | `classified`, with the review reason `ai-unavailable` |
 | Save contact | One HubSpot contact per email address | Finds and updates the same contact | `crm-sync` and a reason recorded | 8 runs, waiting 5, 10, 20 ... 320 minutes | `failed` |
 | Save deal | One deal per submission ID, which HubSpot keeps unique | Finds and updates the same deal | As above | As above | `failed` |
 | Link deal to contact | One link | Same result | As above | As above | `failed` |
 
-If n8n is killed between any two steps, the row is still `received` or `validated`. Recovery processes it again once the last attempt is 5 minutes old, which is longer than a run is allowed to take (2 minutes at most).
+If n8n is killed between any two steps, the row is still `received`, `validated` or `classified`. Recovery processes it again once the last attempt is 5 minutes old, which is longer than a run is allowed to take (2 minutes at most).
+
+## How the AI classification works
+
+- **Only the message is sent.** No name, email address, phone number, company, or the category the customer chose.
+- **The answer is checked, not trusted.** Code accepts exactly the fields and values of the [contract](../docs/DATA_MODEL.md#ai-output-contract). One wrong or extra field and the whole answer is dropped.
+- **A lead never waits for the AI for long.** After three tries, or at once for a wrong key or an empty balance, it goes to HubSpot with a review reason.
+- **Injection.** The message is wrapped in JSON and the instructions call it data. That lowers the risk and does not remove it: a message can still talk the model into a wrong label. What it cannot do is add a field, change a score or reach another service, because only checked labels leave this step.
+- **A review in HubSpot is kept.** The AI fields are sent once per classification. Only a resend with a changed message is classified again.
+
+To look at classifications that failed, open **Executions**: each lead sent to review as `ai-unavailable` has a failed run that names the reason.
 
 ## How the HubSpot sync works
 
@@ -60,14 +74,14 @@ The HTTP Request node is used instead of the HubSpot node, which cannot find a d
 ### Looking at failures
 
 - In n8n, open **Data tables > lead_submissions** and look for `status` = `failed`. `failedStep` and `errorMessage` say what happened.
-- To try one again, set `status` to `received` and `attempts` to 0. Recovery picks it up. The customer sending the same request again does the same, also while the first is still being retried.
-- After repairing a HubSpot key or permission, set the affected rows back in the same way. Rows still `validated` with an `errorMessage` are being retried and need nothing.
+- To try one again, set `status` to `received` and `attempts` to 0. Recovery picks it up. To have the AI look again, also empty `classifiedRowId`. The customer sending the same request again does the same, also while the first is still being retried.
+- After repairing a HubSpot key or permission, set the affected rows back in the same way. Rows still `validated` or `classified` with an `errorMessage` are being retried and need nothing.
 - **A row that stays `received` for more than about 20 minutes** means that processing cannot even start: recovery is not published, or n8n cannot read or claim the record. Those errors appear only under Executions, and are retried without a limit because no attempt was used.
 - Failed runs are also listed under **Executions**, for 7 days. Successful runs are not kept, because each would hold another copy of the customer's data.
 
 ## Installing in local n8n
 
-n8n must be running and its owner account created (see the [main README](../README.md#local-n8n)). You also need a HubSpot **test account** with a service key (see the [integration guide](../docs/INTEGRATION_GUIDE.md#hubspot-rest-api-phase-4)), saved in n8n as a credential of the type **HubSpot Service Key**.
+n8n must be running and its owner account created (see the [main README](../README.md#local-n8n)). You also need a HubSpot **test account** with a service key (see the [integration guide](../docs/INTEGRATION_GUIDE.md#hubspot-rest-api-phase-4)), saved in n8n as a credential of the type **HubSpot Service Key**, and a DeepSeek API key saved as a credential of the type **DeepSeek**.
 
 **1. Import.** In PowerShell, from the project folder:
 
@@ -78,11 +92,12 @@ docker compose exec n8n n8n import:workflow --separate --input=/tmp/workflows
 
 **2. Prepare the storage table.**
 - Installed before Phase 4: first open **Data tables > lead_submissions** and add two columns of the type **String**: `hubspotContactId` and `hubspotDealId`. A workflow cannot add columns to an existing table.
+- Installed before Phase 5: add five columns of the type **String** (`ai_inquiry_category`, `intent`, `summary`, `extracted`, `reviewReason`) and two of the type **Number** (`confidence`, `classifiedRowId`).
 - Everyone: open **RevFlow - Setup Storage** and click **Execute**. It creates the table, or names any column that is missing.
 
-**3. Select the credential.** Open **RevFlow - HubSpot Request**, open the node **Ask HubSpot**, choose your credential and save.
+**3. Select the credentials.** Open **RevFlow - HubSpot Request**, open the node **Ask HubSpot**, choose your credential and save. Do the same in **RevFlow - AI Classification**, in the node **Ask DeepSeek**.
 
-**4. Prepare HubSpot.** Publish the request workflow, then open **RevFlow - Setup HubSpot** and click **Execute**. It creates five deal properties and is safe to run again:
+**4. Prepare HubSpot.** Publish the request workflow, then open **RevFlow - Setup HubSpot** and click **Execute**. It creates nine deal properties, skips those that exist, and is safe to run again:
 
 ```powershell
 docker compose exec n8n n8n publish:workflow --id=revflowRequest05
@@ -93,17 +108,18 @@ docker compose restart n8n
 
 ```powershell
 docker compose exec n8n n8n publish:workflow --id=revflowSync04
+docker compose exec n8n n8n publish:workflow --id=revflowClassify07
 docker compose exec n8n n8n publish:workflow --id=revflowProcess02
 docker compose exec n8n n8n publish:workflow --id=revflowIntake01
 docker compose exec n8n n8n publish:workflow --id=revflowRecover03
 docker compose restart n8n
 ```
 
-The order matters, because n8n refuses to publish a workflow that calls an unpublished one. Importing again replaces the workflows, unpublishes them and clears the selected credential, so repeat steps 3 and 5 afterwards. The Data Table is not affected.
+The order matters, because n8n refuses to publish a workflow that calls an unpublished one. Importing again replaces the workflows, unpublishes them and clears the selected credentials, so repeat steps 3 and 5 afterwards. The Data Table is not affected.
 
 If a command answers `SQLITE_BUSY: database is locked`, n8n was using its database at that moment. Run the same command again.
 
-Records that Phase 3 left as `validated` are sent to HubSpot by the first recovery run.
+Records that an earlier version left as `validated` are classified and sent to HubSpot by the first recovery run. Records that are already `synced` are left alone.
 
 ## Tests
 
@@ -111,9 +127,10 @@ Records that Phase 3 left as `validated` are sent to HubSpot by the first recove
 node --test tests/workflows/code-nodes.test.mjs            # rules only, about a second
 node --test tests/workflows/intake.integration.mjs         # real n8n in Docker, about 2 to 3 minutes
 node --test tests/workflows/hubspot.integration.mjs        # the same, with a fake HubSpot that can fail
+node --test tests/workflows/classification.integration.mjs # the same, with a fake DeepSeek that can fail
 ```
 
-The last two create their own n8n containers with their own data and remove both. They never touch the RevFlow instance or the real HubSpot, and can run at the same time. The frontend's `npm test` also checks that the form and `01-lead-intake.json` apply the same field rules.
+The last three create their own n8n containers with their own data and remove both. They never touch the RevFlow instance, the real HubSpot or the real DeepSeek, and can run at the same time. The frontend's `npm test` also checks that the form and `01-lead-intake.json` apply the same field rules.
 
 ## Naming
 

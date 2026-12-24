@@ -77,6 +77,11 @@
               "keyName": "status",
               "condition": "eq",
               "keyValue": "validated"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "classified"
             }
           ]
         },
@@ -98,7 +103,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Never started: due after 1 minute. Started before: due 5 minutes after the last attempt, which is\n// longer than one attempt can run. HubSpot can be down for hours, so that wait doubles every time:\n// 5, 10, 20 ... 320 minutes, about 10 hours in all.\nconst MINUTE = 60 * 1000\nconst now = Date.now()\n\nreturn $input\n  .all()\n  .map((item) => item.json)\n  .filter((record) => {\n    if (!record.lastAttemptAt) return now - Date.parse(record.submittedAt) >= MINUTE\n    const wait = record.status === 'validated' ? 5 * 2 ** Math.max(0, record.attempts - 1) : 5\n    return now - Date.parse(record.lastAttemptAt) >= Math.min(wait, 320) * MINUTE\n  })\n  .map(({ id, status, attempts }) => ({\n    json: {\n      id, status, attempts,\n      attemptsLeft: attempts < (status === 'validated' ? 8 : 3),\n      failedStep: status === 'validated' ? 'crm-sync' : 'duplicate-check',\n    },\n  }))\n"
+        "jsCode": "// Never started: due after 1 minute. Started before: due 5 minutes after the last attempt, which is\n// longer than one attempt can run. HubSpot can be down for hours, so that wait doubles every time:\n// 5, 10, 20 ... 320 minutes, about 10 hours in all.\n// A validated record always has tries left: the AI step gives up by itself and sends the lead to review.\nconst MINUTE = 60 * 1000\nconst now = Date.now()\n\nreturn $input\n  .all()\n  .map((item) => item.json)\n  .filter((record) => {\n    if (!record.lastAttemptAt) return now - Date.parse(record.submittedAt) >= MINUTE\n    const wait = record.status === 'classified' ? 5 * 2 ** Math.max(0, record.attempts - 1) : 5\n    return now - Date.parse(record.lastAttemptAt) >= Math.min(wait, 320) * MINUTE\n  })\n  .map(({ id, status, attempts }) => ({\n    json: {\n      id, status, attempts,\n      attemptsLeft: status === 'validated' || attempts < (status === 'classified' ? 8 : 3),\n      failedStep: status === 'classified' ? 'crm-sync' : 'duplicate-check',\n    },\n  }))\n"
       },
       "notes": "Why Code: waiting times that depend on the step and the number of attempts; the automated tests run it directly."
     },
@@ -218,8 +223,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        1200,
-        100
+        1440,
+        60
       ],
       "parameters": {
         "source": "database",
@@ -337,6 +342,82 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 1000
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000102",
+      "name": "Is it classified?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1200,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "7e5f0000-0000-4000-8000-000000000101",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "classified",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e5f0000-0000-4000-8000-000000000100",
+      "name": "Classify again",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1440,
+        220
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "revflowClassify07"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "rowId": "={{ $json.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "rowId",
+              "displayName": "rowId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
@@ -413,7 +494,25 @@
         ],
         [
           {
+            "node": "Is it classified?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it classified?": {
+      "main": [
+        [
+          {
             "node": "Sync again",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classify again",
             "type": "main",
             "index": 0
           }

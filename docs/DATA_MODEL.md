@@ -39,7 +39,7 @@ This is a **proposed** logical structure for a lead as it moves through the work
 | `scoreReasons` | string array | Derived (rules) | Points per factor, so that a score can be explained |
 | `priority` | `high`, `medium`, `low`, or null | Derived (rules) | Null when the lead is not scored |
 | `needsReview` | boolean | Derived (rules) | |
-| `reviewReason` | enum or null | Derived (rules) | `low-confidence` or `invalid-ai-output` |
+| `reviewReason` | enum or null | Derived (rules) | `low-confidence`, `invalid-ai-output` or `ai-unavailable` |
 | **External identifiers** | | | |
 | `hubspotContactId` | string or null | External | |
 | `hubspotCompanyId` | string or null | External | Only if companies are written in v1 |
@@ -64,7 +64,7 @@ Allowed values are in [BUSINESS_RULES.md](BUSINESS_RULES.md), except `status`, `
 received → validated → classified → scored → synced → completed
 ```
 
-`rejected` (failed validation) and `failed` (stopped after retries) end the flow. `duplicate` also ends it: the record repeats an earlier one. Built so far: `received`, `validated` and `synced`, plus `duplicate` and `failed`. Until Phase 5 a record goes from `validated` straight to `synced`.
+`rejected` (failed validation) and `failed` (stopped after retries) end the flow. `duplicate` also ends it: the record repeats an earlier one. Built so far: `received`, `validated`, `classified` and `synced`, plus `duplicate` and `failed`. Until Phase 6 a record goes from `classified` straight to `synced`.
 
 `rejected` and `duplicate` never reach the dashboard. Rejected submissions are not stored, and the webhook that will serve runs must leave duplicates out.
 
@@ -77,14 +77,17 @@ The Data Table `lead_submissions`, one row per accepted request. It holds every 
 | Column | Meaning |
 |---|---|
 | `id` | Row number, given by n8n. The lowest number among copies is the original. |
-| `status` | `received`, then `duplicate`, or `validated` and `synced`. `failed` after the last try. |
-| `attempts` | How many times the current step has claimed the record: 3 at most for the duplicate check, 8 for HubSpot. Starts again at 0 for each step. |
+| `status` | `received`, then `duplicate`, or `validated`, `classified` and `synced`. `failed` after the last try. |
+| `attempts` | How many times the current step has claimed the record: 3 at most for the duplicate check, 3 for the AI, 8 for HubSpot. Starts again at 0 for each step. |
 | `executionId` | The n8n run that claimed it last |
 | `lastAttemptAt` | When that was. It also keeps other runs away for 5 minutes. Cleared when a step succeeds. |
 | `failedStep`, `errorMessage` | What went wrong last. Cleared on success. |
 | `duplicateOf` | `id` of the original, for a duplicate |
+| `ai_inquiry_category`, `intent`, `summary`, `confidence`, `extracted` | The AI's answer. `extracted` is stored as JSON text. All empty when the answer was unusable. |
+| `reviewReason` | Why a person should look. Empty means that no review is needed, so `needsReview` is not stored. |
+| `classifiedRowId` | `id` of the row whose message was classified: this one, or a resend that changed the message |
 | `hubspotContactId`, `hubspotDealId` | Set when the record is `synced` |
-| `processedAt` | Set when the record is `synced`. Phase 6 moves it to `completed`. |
+| `processedAt` | Set when the record is `synced`, and emptied by a new classification. Phase 6 moves it to `completed`. |
 
 It contains personal data, and **nothing deletes it yet**. How long rows are kept after a lead reaches HubSpot is decided in Phase 7.
 
@@ -103,8 +106,14 @@ HubSpot's free plan lists **10 custom properties in total**, so standard propert
 | Deal `revflow_budget_range` | `budgetRange` | Yes |
 | Deal `revflow_timeline` | `timeline` | Yes |
 | Deal `revflow_company_size` | `companySize` | Yes |
+| Deal `revflow_ai_inquiry_category` | `ai_inquiry_category` | Yes |
+| Deal `revflow_ai_intent` | `intent` | Yes |
+| Deal `revflow_review_reason` | `reviewReason`. Empty means that no review is needed; a person clears it after the review. | Yes |
+| Deal `revflow_ai_notes` | `summary`, `confidence` and `extracted`, as text for a person to read | Yes |
 
-Five remain. Proposed for Phases 5 and 6: AI category, intent, score, review reason, and one text field for the summary, confidence and score reasons. Priority can use the standard `hs_priority`.
+The four AI fields are sent once per classification, so that a correction made in HubSpot stays.
+
+One remains, for the score in Phase 6. Priority can use the standard `hs_priority`. The score reasons need a place too: the AI notes field is the likely one.
 
 ## Automation run (proposed)
 
@@ -143,7 +152,7 @@ The model must return only this object. n8n checks it before use, and anything t
 }
 ```
 
-It has no score, priority or recipient, because the model decides none of those.
+It has no score, priority or recipient, because the model decides none of those. An extra field makes the whole answer invalid. Limits: `summary` 300 characters, `products` 30 entries, each product and the `deadline` 100 characters.
 
 ## Where the data lives
 
@@ -151,7 +160,8 @@ It has no score, priority or recipient, because the model decides none of those.
 |---|---|
 | Contact, company, deal | HubSpot |
 | `submissionId` and the customer's answers | HubSpot deal properties |
-| Classification and score | HubSpot deal properties (proposed; Phases 5 and 6) |
+| Classification | `lead_submissions`, then HubSpot deal properties |
+| Score | HubSpot deal properties (proposed; Phase 6) |
 | Accepted submissions and their processing state | n8n Data Table `lead_submissions` |
 | Step-by-step processing detail | n8n execution history, which n8n prunes over time |
 

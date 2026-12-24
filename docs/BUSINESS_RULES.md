@@ -47,7 +47,7 @@ Details settled in Phase 3:
 ## HubSpot records (confirmed)
 
 - One contact per email address, and **one deal per inquiry**, linked to the contact (decision D6). A second inquiry never overwrites the first.
-- Every inquiry becomes a deal, including support questions and spam, until Phase 5 can tell them apart.
+- Every inquiry becomes a deal, including support questions and spam. The AI category tells them apart, but it can be wrong, so it never decides whether a lead is saved.
 - New details replace old ones on the contact. A blank answer erases nothing.
 - RevFlow sets the deal's name, pipeline and stage only when it creates the deal. After that they belong to the sales team.
 - Companies are not created in v1. The company name is stored on the contact.
@@ -73,8 +73,10 @@ Proposed intents: `ready-to-buy`, `evaluating`, `researching`, `not-a-buyer`.
 
 Confirmed: low-confidence classifications are flagged for manual review.
 
-- Proposed threshold: confidence below **0.70**.
-- Proposed: review is also required if the model's output is missing, is invalid, or uses an unknown category.
+- Confirmed in Phase 5, to be checked in Phase 8: confidence below **0.70** (`low-confidence`). The classification is kept.
+- Confirmed in Phase 5: review is also required if the model's output is blank, breaks the [contract](DATA_MODEL.md#ai-output-contract) or uses an unknown category (`invalid-ai-output`), and if the AI cannot be reached (`ai-unavailable`). The lead then has no classification.
+- Confirmed in Phase 5: an outage is tried 3 times, about 5 minutes apart. A rejected key or an empty balance is not retried.
+- A resend is classified again only if its message changed. Otherwise the classification stays, and a correction that a person made in HubSpot is not overwritten.
 - A lead in review is still saved. It is never discarded.
 
 A model's confidence is its own estimate, not a measured probability. Phase 8 checks whether low values really match wrong answers, and the threshold should follow that evidence.

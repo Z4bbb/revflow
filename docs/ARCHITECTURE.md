@@ -1,6 +1,6 @@
 # Architecture
 
-This is the intended design. Built so far: the frontend, lead intake, and the HubSpot sync. AI classification, scoring, Slack and Gmail are planned.
+This is the intended design. Built so far: the frontend, lead intake, AI classification, and the HubSpot sync. Scoring, Slack and Gmail are planned.
 
 ## Runtime flow
 
@@ -36,6 +36,10 @@ Locally, the browser and n8n communicate over plain HTTP on `localhost`.
 **n8n instead of a custom backend.** The work is mostly connecting services in order. n8n supplies webhooks, credential storage, retries and an execution history that would otherwise be written by hand. The cost is that logic lives in workflow JSON, which is harder to review and unit test than code.
 
 **The LLM classifies, and rules score.** Reading free text is what a language model is good at. A score needs to be repeatable and explainable: the same lead must always score the same, and a sales manager must be able to see why. Rules give both.
+
+**The AI step can fail without stopping a lead.** It has its own workflow and its own tries. An answer that is missing, broken or uncertain only adds a review reason, and the lead continues to HubSpot. Stopping instead would let an outage of the least reliable service block the most important one.
+
+**The AI sees the message and nothing else.** Name, email address, phone number, company and the customer's own category stay out of the request. That limits what leaves the system, and it keeps the AI's category independent of the customer's. A customer can still type personal details into the message itself.
 
 **HubSpot as the system of record.** A separate database would hold a second copy of each lead and create a syncing problem. The exception is the time before a lead reaches HubSpot, when n8n's Data Table holds it.
 

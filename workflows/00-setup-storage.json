@@ -138,6 +138,34 @@
             {
               "name": "duplicateOf",
               "type": "number"
+            },
+            {
+              "name": "ai_inquiry_category",
+              "type": "string"
+            },
+            {
+              "name": "intent",
+              "type": "string"
+            },
+            {
+              "name": "summary",
+              "type": "string"
+            },
+            {
+              "name": "confidence",
+              "type": "number"
+            },
+            {
+              "name": "extracted",
+              "type": "string"
+            },
+            {
+              "name": "reviewReason",
+              "type": "string"
+            },
+            {
+              "name": "classifiedRowId",
+              "type": "number"
             }
           ]
         },

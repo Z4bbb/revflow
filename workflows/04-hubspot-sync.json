@@ -12,7 +12,7 @@
         -280
       ],
       "parameters": {
-        "content": "Writes one validated record to HubSpot: **contact, then deal, then the link between them.** Every step first tries to update what is there and creates it only if HubSpot says it does not exist (404). Running it twice therefore changes nothing, and that is what makes retrying safe.",
+        "content": "Writes one classified record to HubSpot: **contact, then deal, then the link between them.** Every step first tries to update what is there and creates it only if HubSpot says it does not exist (404). Running it twice therefore changes nothing, and that is what makes retrying safe.",
         "width": 620,
         "height": 180
       }
@@ -108,7 +108,7 @@
             {
               "id": "7e5f0000-0000-4000-8000-000000001370",
               "leftValue": "={{ $json.status }}",
-              "rightValue": "validated",
+              "rightValue": "classified",
               "operator": {
                 "type": "string",
                 "operation": "equals"
@@ -166,7 +166,7 @@
             {
               "keyName": "status",
               "condition": "eq",
-              "keyValue": "validated"
+              "keyValue": "classified"
             },
             {
               "keyName": "attempts",
@@ -312,7 +312,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Builds what HubSpot should hold, from the newest answers this customer gave. A blank answer never\n// replaces an earlier one, and is never sent, so it cannot erase anything in HubSpot either.\nconst record = $('Confirm claim').first().json\nconst rows = $input.all().map((item) => item.json).sort((a, b) => b.id - a.id)\nconst newest = (from, field) => from.find((row) => row[field])?.[field]\nconst filled = (values) => Object.fromEntries(Object.entries(values).filter(([, value]) => value))\n\n// The inquiry: the original and its resends. The person: every request from the same address, so\n// that a late retry of an old request cannot bring back an old phone number.\nconst inquiry = rows.filter((row) => row.id === record.id || row.duplicateOf === record.id)\nconst email = newest(inquiry, 'emailNormalized')\nconst person = rows.filter((row) => row.emailNormalized === email || inquiry.includes(row))\n\nconst day = new Date(record.submittedAt).toLocaleDateString('en-GB', { timeZone: 'Asia/Manila', day: 'numeric', month: 'short', year: 'numeric' })\nconst answers = filled({\n  description: newest(inquiry, 'message'),\n  revflow_customer_inquiry_category: newest(inquiry, 'customer_inquiry_category'),\n  revflow_budget_range: newest(inquiry, 'budgetRange'),\n  revflow_timeline: newest(inquiry, 'timeline'),\n  revflow_company_size: newest(inquiry, 'companySize'),\n})\nconst byEmail = `/crm/v3/objects/contacts/${encodeURIComponent(email)}?idProperty=email`\nconst byId = `/crm/v3/objects/deals/${encodeURIComponent(record.submissionId)}?idProperty=revflow_submission_id`\n\nreturn [{ json: {\n  contactPath: byEmail,\n  contact: { properties: filled({ email, firstname: newest(person, 'firstName'), lastname: newest(person, 'lastName'), phone: newest(person, 'phone'), company: newest(person, 'companyName') }) },\n  dealPath: byId,\n  // Name, pipeline and stage are set once. After that they belong to the sales team.\n  dealUpdate: { properties: answers },\n  dealCreate: { properties: { ...answers, revflow_submission_id: record.submissionId, dealname: `${newest(inquiry, 'companyName')}: quote request, ${day}`, pipeline: 'default', dealstage: 'appointmentscheduled' } },\n} }]\n"
+        "jsCode": "// Builds what HubSpot should hold, from the newest answers this customer gave. A blank answer never\n// replaces an earlier one, and is never sent, so it cannot erase anything in HubSpot either.\nconst record = $('Confirm claim').first().json\nconst rows = $input.all().map((item) => item.json).sort((a, b) => b.id - a.id)\nconst newest = (from, field) => from.find((row) => row[field])?.[field]\nconst filled = (values) => Object.fromEntries(Object.entries(values).filter(([, value]) => value))\n\n// The inquiry: the original and its resends. The person: every request from the same address, so\n// that a late retry of an old request cannot bring back an old phone number.\nconst inquiry = rows.filter((row) => row.id === record.id || row.duplicateOf === record.id)\nconst email = newest(inquiry, 'emailNormalized')\nconst person = rows.filter((row) => row.emailNormalized === email || inquiry.includes(row))\n\nconst day = new Date(record.submittedAt).toLocaleDateString('en-GB', { timeZone: 'Asia/Manila', day: 'numeric', month: 'short', year: 'numeric' })\nconst answers = filled({\n  description: newest(inquiry, 'message'),\n  revflow_customer_inquiry_category: newest(inquiry, 'customer_inquiry_category'),\n  revflow_budget_range: newest(inquiry, 'budgetRange'),\n  revflow_timeline: newest(inquiry, 'timeline'),\n  revflow_company_size: newest(inquiry, 'companySize'),\n})\n\n// The AI's opinion, in its own properties. It never touches the customer's category.\nconst found = record.extracted ? JSON.parse(record.extracted) : {}\nconst notes = record.summary && [\n  record.summary,\n  `Confidence: ${record.confidence} (the AI's own estimate)`,\n  found.products?.length > 0 && `Products: ${found.products.join(', ')}`,\n  found.quantity !== null && found.quantity !== undefined && `Quantity: ${found.quantity}`,\n  found.deadline && `Deadline: ${found.deadline}`,\n].filter(Boolean).join('\\n')\nconst ai = {\n  revflow_ai_inquiry_category: record.ai_inquiry_category ?? '',\n  revflow_ai_intent: record.intent ?? '',\n  revflow_review_reason: record.reviewReason ?? '',\n  revflow_ai_notes: notes || '',\n}\n// Sent once per classification, because a person may correct it in HubSpot afterwards. A new\n// classification empties processedAt. An empty text clears what an earlier classification said.\nconst isNewClassification = !record.processedAt\nconst byEmail = `/crm/v3/objects/contacts/${encodeURIComponent(email)}?idProperty=email`\nconst byId = `/crm/v3/objects/deals/${encodeURIComponent(record.submissionId)}?idProperty=revflow_submission_id`\n\nreturn [{ json: {\n  contactPath: byEmail,\n  contact: { properties: filled({ email, firstname: newest(person, 'firstName'), lastname: newest(person, 'lastName'), phone: newest(person, 'phone'), company: newest(person, 'companyName') }) },\n  dealPath: byId,\n  // Name, pipeline and stage are set once. After that they belong to the sales team.\n  dealUpdate: { properties: { ...answers, ...(isNewClassification ? ai : {}) } },\n  dealCreate: { properties: { ...answers, ...filled(ai), revflow_submission_id: record.submissionId, dealname: `${newest(inquiry, 'companyName')}: quote request, ${day}`, pipeline: 'default', dealstage: 'appointmentscheduled' } },\n} }]\n"
       },
       "notes": "Why Code: merges the newest answers from several rows; the automated tests run it directly.",
       "onError": "continueErrorOutput"
@@ -1076,7 +1076,7 @@
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "status": "={{ $json.willRetry ? 'validated' : 'failed' }}",
+            "status": "={{ $json.willRetry ? 'classified' : 'failed' }}",
             "failedStep": "crm-sync",
             "errorMessage": "={{ $json.errorMessage }}"
           },

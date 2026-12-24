@@ -10,11 +10,13 @@ export function fakeHubSpot() {
    * failures. It may return a promise, which holds the answer back. */
   const hub = { key: 'fake-service-key', contacts, deals, properties, links, requests, fail: null, handle }
 
-  const refuse = (type, values) => {
+  const refuse = (type, values, isUpdate) => {
     const known = type === 'contacts' ? CONTACT_FIELDS : [...DEAL_FIELDS, ...properties.keys()]
     for (const [name, value] of Object.entries(values)) {
       if (!known.includes(name)) return `Property ${name} does not exist`
       const options = properties.get(name)?.options
+      // HubSpot documents that an empty text clears a value. It does not say so for creating.
+      if (value === '' && isUpdate) continue
       if (options && !options.some((o) => o.value === value)) return `${value} is not an option of ${name}`
     }
     return null
@@ -40,7 +42,7 @@ export function fakeHubSpot() {
     const [, type, key] = object
     const store = type === 'contacts' ? contacts : deals
     const unique = type === 'contacts' ? 'email' : 'revflow_submission_id'
-    const problem = refuse(type, body.properties)
+    const problem = refuse(type, body.properties, method === 'PATCH')
     if (problem) return [400, { message: problem, correlationId: 'fake-correlation-id' }]
     const find = (value) => [...store.values()].find((r) => r.properties[unique] === value)
     if (method === 'POST') {

@@ -27,7 +27,7 @@
         -260
       ],
       "parameters": {
-        "content": "**A validated record** is saved, checked and not a duplicate. \"RevFlow - HubSpot Sync\" takes over from there, with its own attempts. If it cannot start, recovery finds the record.",
+        "content": "**A validated record** is saved, checked and not a duplicate. \"RevFlow - AI Classification\" takes over from there, with its own attempts. If it cannot start, recovery finds the record.",
         "width": 420,
         "height": 160
       }
@@ -767,7 +767,7 @@
     },
     {
       "id": "7e5f0000-0000-4000-8000-000000000031",
-      "name": "Start HubSpot sync",
+      "name": "Start AI classification",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
@@ -779,7 +779,7 @@
         "workflowId": {
           "__rl": true,
           "mode": "id",
-          "value": "revflowSync04"
+          "value": "revflowClassify07"
         },
         "workflowInputs": {
           "mappingMode": "defineBelow",
@@ -1088,7 +1088,7 @@
       "main": [
         [
           {
-            "node": "Start HubSpot sync",
+            "node": "Start AI classification",
             "type": "main",
             "index": 0
           }
@@ -1106,7 +1106,7 @@
       "main": [
         [
           {
-            "node": "Start HubSpot sync",
+            "node": "Start AI classification",
             "type": "main",
             "index": 0
           }

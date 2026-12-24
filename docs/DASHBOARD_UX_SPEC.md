@@ -47,7 +47,7 @@ The dashboard does not link to the public site. The public footer links to the d
 | `intent` | `ready-to-buy` Ready to buy; `evaluating` Evaluating; `researching` Researching; `not-a-buyer` Not a buyer |
 | `priority` | High; Medium; Low; null shows "Not scored" |
 | `status` | `completed` Processed; `failed` Failed; `received`, `validated`, `classified`, `scored`, `synced` Processing |
-| `reviewReason` | `low-confidence` "The AI was not confident in this classification"; `invalid-ai-output` "The AI did not return a usable classification" |
+| `reviewReason` | `low-confidence` "The AI was not confident in this classification"; `invalid-ai-output` "The AI did not return a usable classification"; `ai-unavailable` "The AI could not be reached" |
 | `failedStep` | `duplicate-check` Duplicate check; `scoring` Scoring; `crm-sync` HubSpot update; `slack-notification` Slack notification; `gmail-draft` Gmail draft |
 
 `reviewReason` and `failedStep` accept only the listed values, so an unknown one is caught as a contract error, not shown without a label.

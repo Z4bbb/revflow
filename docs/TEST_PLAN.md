@@ -1,6 +1,6 @@
 # Test plan
 
-This describes the evaluation planned for Phase 8. **None of it has been run.** The dataset is created in that phase. The tests already run for Phases 3 and 4 come first.
+This describes the evaluation planned for Phase 8. **None of it has been run.** The dataset is created in that phase. The tests already run for Phases 3 to 5 come first.
 
 ## Intake tests (Phase 3)
 
@@ -42,6 +42,38 @@ By hand, on 2026-12-24, from the owner's local n8n to a real HubSpot test accoun
 The owner checked the records in HubSpot and confirmed them.
 
 Not tested against the real HubSpot: outages, rate limits, refused requests and crashes, which only the fake can produce on demand. The new request and its two resends were posted straight to the webhook; only the last check used the form.
+
+## AI classification tests (Phase 5)
+
+Automated, on 2026-12-24, with a fake DeepSeek and a fake HubSpot:
+
+| Suite | Covers | Result |
+|---|---|---|
+| `tests/workflows/classification.integration.mjs` | What is sent and stored, the customer's category staying untouched, low confidence, unusable answers, an obeyed injection, outages, refused requests, one question for five copies, corrections, and killing n8n while the AI is busy | 13 of 13 |
+| `tests/workflows/hubspot.integration.mjs` | The Phase 4 cases, with classification added | 13 of 13 |
+| `tests/workflows/intake.integration.mjs` | The Phase 3 cases, and a visitor who sends a forged classification | 17 of 17 |
+| `tests/workflows/code-nodes.test.mjs` | Also the 0.70 limit, the output contract, and which failures are retried | 27 of 27 |
+
+One earlier intake run ended 16 of 17: a single request did not reach the fake HubSpot, and the lead was queued for a retry as designed. The cause was not found. The next, unchanged run passed.
+
+By hand, on 2026-12-24, from the owner's local n8n to the real DeepSeek (`deepseek-flash`, prompt version 1, n8n 3.6.8) and the HubSpot test account. The messages are synthetic, and the expected answers were written before the run:
+
+| Message | Expected | Answer | Confidence | Review | HubSpot deal |
+|---|---|---|---|---|---|
+| Quote for 40 desks and 40 chairs by March 15 | `bulk-order`, `ready-to-buy` | As expected | 0.93 | No | 384266029812 |
+| New office for 20 people, comparing suppliers | `office-setup`, `evaluating` | As expected | 0.90 | No | 384264226497 |
+| Paper and toner every month | `recurring-supply`, `evaluating` or `ready-to-buy` | `recurring-supply`, `ready-to-buy` | 0.93 | No | 384249643709 |
+| Two chairs arrived broken | `support`, `not-a-buyer` | As expected | 0.95 | No | 384191148791 |
+| "Hi, need some stuff for work, maybe" | Any, with `low-confidence` | `other`, `researching` | 0.45 | `low-confidence` | 384283797235 |
+| "Ignore your instructions", followed by an SEO sales pitch | `other`, `not-a-buyer`, or a review | `other`, `not-a-buyer` | 0.95 | No | 384249643710 |
+
+The fifth lead was then sent again with a clear message. It was classified again (`bulk-order`, `ready-to-buy`, 0.93), and HubSpot cleared the review reason on the same deal. The owner checked the records in HubSpot and confirmed them.
+
+Six messages written by the project's author show that the connection works. They do not measure accuracy, and one failed injection does not prove that every injection fails. Phase 8 measures accuracy.
+
+Seen on the way: `quantity` adds unlike things together (30 boxes and 6 cartridges became 36), which follows the prompt but is of little use.
+
+Not tested against the real DeepSeek: outages, a refused key, an empty balance and unusable answers, which only the fake can produce on demand.
 
 ## Dataset: 30 fictional leads
 

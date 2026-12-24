@@ -65,6 +65,7 @@ export const companySizeLabels: Record<CompanySize, string> = {
 export const reviewReasonLabels: Record<ReviewReason, string> = {
   'low-confidence': 'The AI was not confident in this classification',
   'invalid-ai-output': 'The AI did not return a usable classification',
+  'ai-unavailable': 'The AI could not be reached',
 }
 
 export const failedStepLabels: Record<FailedStep, string> = {

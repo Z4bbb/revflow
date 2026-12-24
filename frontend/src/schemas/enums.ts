@@ -38,7 +38,7 @@ export const processingStatusSchema = z.enum([
 ])
 export type ProcessingStatus = z.infer<typeof processingStatusSchema>
 
-export const reviewReasonSchema = z.enum(['low-confidence', 'invalid-ai-output'])
+export const reviewReasonSchema = z.enum(['low-confidence', 'invalid-ai-output', 'ai-unavailable'])
 export type ReviewReason = z.infer<typeof reviewReasonSchema>
 
 export const failedStepSchema = z.enum([

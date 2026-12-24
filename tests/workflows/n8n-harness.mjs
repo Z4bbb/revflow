@@ -1,5 +1,5 @@
 // Shared by the integration suites: a throwaway n8n in Docker with the exported workflows, plus a fake
-// HubSpot. Creates and removes its own container and volume, and never touches the RevFlow instance.
+// HubSpot and a fake DeepSeek. Creates and removes its own container and volume, and never touches the RevFlow instance.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { randomBytes, randomUUID } from 'node:crypto'
@@ -8,6 +8,7 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before } from 'node:test'
+import { fakeDeepSeek } from './fake-deepseek.mjs'
 import { fakeHubSpot } from './fake-hubspot.mjs'
 
 const compose = readFileSync(new URL('../../docker-compose.yml', import.meta.url), 'utf8')
@@ -62,7 +63,8 @@ function helperWorkflow() {
 export function startN8n({ name: NAME, port: PORT }) {
   const URL_BASE = `http://127.0.0.1:${PORT}/webhook`
   const hubspot = fakeHubSpot()
-  const server = createServer(hubspot.handle)
+  const deepseek = fakeDeepSeek()
+  const server = createServer(hubspot.handle), aiServer = createServer(deepseek.handle)
 
   async function waitReady() {
     for (let i = 0; i < 90; i++) {
@@ -115,7 +117,7 @@ export function startN8n({ name: NAME, port: PORT }) {
     try {
       return await until(async () => {
         found = await rowsOf(email)
-        return found.length === count && found.every((r) => !['received', 'validated'].includes(r.status)) && found
+        return found.length === count && found.every((r) => !['received', 'validated', 'classified'].includes(r.status)) && found
       }, `${count} finished records for ${email}`)
     } catch (error) {
       throw new Error(`${error.message}; found ${JSON.stringify(found.map(({ id, status, attempts, lastAttemptAt, failedStep, errorMessage }) => ({ id, status, attempts, lastAttemptAt, failedStep, errorMessage })))}`)
@@ -131,7 +133,7 @@ export function startN8n({ name: NAME, port: PORT }) {
 
   before(async () => {
     quiet('rm', '-f', NAME); quiet('volume', 'rm', NAME)
-    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+    for (const s of [server, aiServer]) await new Promise((resolve) => s.listen(0, '127.0.0.1', resolve))
 
     const intake = load('01-lead-intake.json')
     const processing = load('02-lead-processing.json')
@@ -140,13 +142,18 @@ export function startN8n({ name: NAME, port: PORT }) {
     const request = load('05-hubspot-request.json')
     const setup = load('06-setup-hubspot.json')
     const storage = load('00-setup-storage.json')
+    const classification = load('07-ai-classification.json')
     // Changes for testing: a company called FAIL makes the duplicate check fail, one called SLOW waits
     // before and after claiming so that runs overlap, every successful claim is also written to a
-    // table, HubSpot is the fake one, and recovery and the HubSpot setup start from webhooks.
+    // table, HubSpot and DeepSeek are the fake ones, and recovery and the HubSpot setup start from webhooks.
     const ask = request.nodes.find((node) => node.name === 'Ask HubSpot')
     assert.ok(ask.parameters.url.includes('https://api.hubapi.com'))
     ask.parameters.url = ask.parameters.url.replace('https://api.hubapi.com', `http://host.docker.internal:${server.address().port}`)
     ask.credentials = { hubspotAppToken: { id: 'testHubSpotKey00', name: 'Fake key' } }
+    const askAi = classification.nodes.find((node) => node.name === 'Ask DeepSeek')
+    assert.ok(askAi.parameters.url.startsWith('https://api.deepseek.com/'))
+    askAi.parameters.url = askAi.parameters.url.replace('https://api.deepseek.com', `http://host.docker.internal:${aiServer.address().port}`)
+    askAi.credentials = { deepSeekApi: { id: 'testDeepSeekKey0', name: 'Fake AI key' } }
     const check = processing.nodes.find((node) => node.name === 'Look for the original')
     check.parameters.jsCode = "if ($('Confirm claim').first().json.companyName === 'FAIL') throw new Error('test')\n" + check.parameters.jsCode
     processing.nodes.push({ id: randomUUID(), name: 'Count claim', type: 'n8n-nodes-base.dataTable', typeVersion: 1.1, position: [1100, 400],
@@ -178,7 +185,7 @@ export function startN8n({ name: NAME, port: PORT }) {
     const folder = mkdtempSync(join(tmpdir(), 'revflow-'))
     const prepare = `${NAME}-prepare`
     // Called workflows first: n8n refuses to publish a workflow that calls an unpublished one.
-    const workflows = [request, sync, processing, intake, recovery, setup, storage, helperWorkflow()]
+    const workflows = [request, sync, classification, processing, intake, recovery, setup, storage, helperWorkflow()]
     try {
       quiet('rm', '-f', prepare)
       docker('run', '-d', '--name', prepare, '-v', `${NAME}:/home/node/.n8n`, '-e', 'N8N_ENCRYPTION_KEY', '-e', 'N8N_DIAGNOSTICS_ENABLED=false', '--entrypoint', 'sleep', IMAGE, '600')
@@ -189,7 +196,8 @@ export function startN8n({ name: NAME, port: PORT }) {
         docker('cp', file, `${prepare}:/tmp/workflows/`)
       }
       const credential = join(folder, 'credential.json')
-      writeFileSync(credential, JSON.stringify([{ id: 'testHubSpotKey00', name: 'Fake key', type: 'hubspotAppToken', data: { appToken: hubspot.key } }]))
+      writeFileSync(credential, JSON.stringify([{ id: 'testHubSpotKey00', name: 'Fake key', type: 'hubspotAppToken', data: { appToken: hubspot.key } },
+        { id: 'testDeepSeekKey0', name: 'Fake AI key', type: 'deepSeekApi', data: { apiKey: deepseek.key } }]))
       docker('cp', credential, `${prepare}:/tmp/credential.json`)
       docker('exec', prepare, 'sh', '-ec', ['n8n import:credentials --input=/tmp/credential.json', 'n8n import:workflow --separate --input=/tmp/workflows',
         ...workflows.map(({ id }) => `n8n publish:workflow --id=${id}`)].join('\n'))
@@ -203,11 +211,11 @@ export function startN8n({ name: NAME, port: PORT }) {
     assert.equal(ready.body?.ready, true, 'HubSpot setup')
   }, { timeout: 240_000 })
   after(() => {
-    server.close(); server.closeAllConnections()
+    for (const s of [server, aiServer]) { s.close(); s.closeAllConnections() }
     if (process.env.KEEP_TEST_N8N) return // to look at a failure, open the suite's port on 127.0.0.1
     quiet('rm', '-f', NAME); quiet('volume', 'rm', NAME)
   })
 
-  return { hubspot, post, rows, rowsOf, edit, recover, claimsOf, until, settled, lead, waitReady, waitHooks, urlBase: URL_BASE,
+  return { hubspot, deepseek, post, rows, rowsOf, edit, recover, claimsOf, until, settled, lead, waitReady, waitHooks, urlBase: URL_BASE,
     kill: () => docker('kill', NAME), start: () => docker('start', NAME) }
 }

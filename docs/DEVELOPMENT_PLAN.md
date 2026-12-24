@@ -9,7 +9,7 @@ Foundation is Phase 0. Phase 1 plans the website and dashboard. The eight phases
 | 2 | Frontend application | Built and committed; public site redesigned before Phase 3 |
 | 3 | Local n8n setup and webhook | Done |
 | 4 | HubSpot integration | Done |
-| 5 | AI classification | Not started |
+| 5 | AI classification | Done |
 | 6 | Scoring, Slack and Gmail | Not started |
 | 7 | Reliability and error handling | Not started |
 | 8 | Testing with 30 fictional leads | Not started |
@@ -66,6 +66,8 @@ Design the properties, then create or update contacts and deals from n8n. Connec
 ## Phase 5: AI classification
 
 Call DeepSeek with a fixed output format, validate the response, and route uncertain results to review.
+
+**Status:** done on 2026-12-24. Tested against a fake DeepSeek, then run from local n8n against the real DeepSeek and the HubSpot test account, where the owner confirmed the records. Accuracy is measured in Phase 8. See the [results](TEST_PLAN.md#ai-classification-tests-phase-5).
 
 **Needs:** a DeepSeek API key with a small balance. This is the first phase with a usage cost.
 
